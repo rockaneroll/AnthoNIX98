@@ -20,6 +20,8 @@ A 1998-style desktop that runs in the browser, with a configurable assistant. Th
 | `windows.config.ts`       | The list of windows                                        |
 | `story.config.ts`         | The start-up text, the example story and its files         |
 | `ai.config.ts`            | Answer sources beyond the facts. None here.                |
+| `music.config.ts`         | Places songs come from beyond `public/music/`. None here.  |
+| `public/music/`           | The songs on the tape                                      |
 | `windows/`                | Windows a copy writes itself. Empty here.                  |
 | `src/public.ts`           | The stable interface                                       |
 | `src/`                    | The static site. Internal, apart from `src/public.ts`.     |
@@ -29,7 +31,7 @@ A 1998-style desktop that runs in the browser, with a configurable assistant. Th
 
 ## Stable and internal
 
-- **Stable:** what `src/public.ts` exports, the settings in the four configuration files, the classes `prose`, `row`, `button`, `field`, `group`, `choice` and `well`, the variable names in `src/styles/tokens.css`, and what the build writes to `llms.txt`. Change these only by adding to them. Anything else needs a word in the pull request about what a copy has to do.
+- **Stable:** what `src/public.ts` exports, the settings in the five configuration files, the classes `prose`, `row`, `button`, `field`, `group`, `choice` and `well`, the variable names in `src/styles/tokens.css`, and what the build writes to `llms.txt`. Change these only by adding to them. Anything else needs a word in the pull request about what a copy has to do.
 - **Internal:** everything else. Move it freely.
 - Keep the core small. A new window, look or persona goes through configuration and `defineWindow`. When that is not enough, widen `src/public.ts` by the least that helps, with a test and a line in `README.md`.
 - Configuration files and `windows/` import from `src/public.ts` only. The linter checks it.
@@ -53,7 +55,7 @@ The site is one build with clear inner borders. Each folder in `src/` has one jo
 | `src/apps/`                            | The windows that come with it, each loaded when first opened                    |
 | `src/ai/`                              | The AI layer: facts, conversation and answer sources. Knows nothing of the page |
 | `src/archive/`                         | Reading and drawing what the weekly job found                                   |
-| `src/music/`                           | The music window's player, deck and words                                       |
+| `src/music/`                           | The music layer: tape, deck and players. Knows nothing of the window            |
 | `src/terminal/`                        | The terminal's commands, which never touch the page                             |
 | `src/session/`                         | Start-up and shut-down                                                          |
 | `src/ui/`, `src/icons/`, `src/styles/` | Shared elements, pixel icons and styles                                         |
@@ -64,6 +66,27 @@ The site is one build with clear inner borders. Each folder in `src/` has one jo
 - It answers from the conversation and the facts in `site.config.ts`, with no network. The answer sources in `ai.config.ts` are asked first, in order. A failure falls back to the facts, and the page names the source.
 - A question about a repository the weekly job found, or about the conversation itself, never goes to a source.
 - The build writes `llms.txt` from the facts, with `scripts/lib/llms.ts`, for AI agents to read.
+
+## The music layer
+
+- Everything else uses `src/music/` through `src/music/index.ts` only, also with `import()`. Inside, it imports only its own files, `site.config.ts` and `music.config.ts`, and never touches the page. Lint checks it. The one exception is `src/public.ts`, which hands `audioPlayer` to configuration files.
+- `deck.ts` is the state of the deck and does nothing by itself. `engine.ts` plays the tape with one player at a time. `audio.ts` is the browser's own player. The window is in `src/apps/music/` and shows only what the player reports.
+- Nothing is fetched before Play, and `play()` is called in the press itself: a browser starts no sound that nobody pressed for.
+- The browser tests decide what the player says with the stand-in in `tests/support/player.ts`. `music-files.spec.ts` plays real files.
+- The tune comes from `npm run tune`, which needs `lame`. The checks do not run it.
+
+## Put your own music in
+
+When somebody asks you to put their music in, this is all of it, and no code changes.
+
+1. **Ask what may go in.** Every file is public: anyone can play and download it. Allowed is music they made themselves, and music whose licence lets them share it. Not allowed is a song that was bought, streamed, ripped or downloaded from a video site, a well-known song, or a recording of somebody else's song without permission. When you cannot tell, leave it out and say so.
+2. **Copy the files to `public/music/`.** Use plain lower-case names. MP3 plays in every browser; a few megabytes for each song is plenty. This converts a file and drops the private notes that recordings can carry: `ffmpeg -i in.wav -map_metadata -1 -codec:a libmp3lame -q:a 4 public/music/low-water.mp3`.
+3. **Name them in `site.config.ts`** under `music.tracks`, in the order they play: `{ title, artist, file, credit }`. `credit` is optional and shows under Info; put the licence and the author there when the licence asks for it, as Creative Commons licences do.
+4. **List each file:** `npm run asset -- public/music/low-water.mp3 "<where it came from>" "<licence>"`.
+5. **Take out what is no longer true.** To drop the tune that was there, delete its file and its track, and keep its line in `assets.json`, because history is scanned as well. Then look for its name in `site.config.ts` and `story.config.ts`: the assistant has a fact about it.
+6. **Check:** `npm run format`, `npm run check`, then `npm run dev`, open the music window and press Play. If you cannot hear it yourself, say so and ask them to listen.
+
+Songs kept somewhere else, or a service with a player of its own, need a source in `music.config.ts`: see "The music layer" in `README.md`. No key goes in there.
 
 ## The weekly job
 

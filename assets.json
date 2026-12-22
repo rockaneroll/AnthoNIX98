@@ -173,6 +173,24 @@
       "sha256": "6f423754e2065ee349c07827a756a3b79219be6fc83cf511510297622652b773",
       "origin": "Screenshot of this project, by scripts/pictures.ts",
       "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "public/music/left-in-the-drive.mp3",
+      "sha256": "540049b007a47003a314b9ecc15936b8e8b77d5a04e3fdd2b8df4e473562ec98",
+      "origin": "Written and made by scripts/tune.ts",
+      "license": "MIT"
+    },
+    {
+      "path": "public/social-preview.png",
+      "sha256": "88b84171de6c58acb169de7124dd5c1374b609b10bf583b998025bd555746c03",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/phone.png",
+      "sha256": "3acf1929e5ed8f9f2193588649646e639dbc29817b6da1ef096b99d2766cda4f",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
     }
   ]
 }

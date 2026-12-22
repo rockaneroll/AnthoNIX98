@@ -1,6 +1,6 @@
 {
-  "unit": 188,
-  "e2e": 296,
+  "unit": 189,
+  "e2e": 283,
   "removed": {
     "PRD writer": {
       "unit": [
@@ -141,6 +141,52 @@
         "proxy: shows what a model said, and marks what the files do not back",
         "proxy: a failing proxy is replaced by the files, is mentioned, and is not sent on",
         "proxy: the real proxy answers this site, and a browser keeps other sites out"
+      ]
+    },
+    "YouTube player": {
+      "unit": [
+        "a song that is not on the tape marks nothing",
+        "the player is YouTube’s own, without cookies, with one song in it that waits to be played",
+        "of a report about the song before, only what is about the player itself is kept",
+        "only what the player says about a known song is believed",
+        "only a message in JSON counts as an answer of the player",
+        "the first words of the player and everything it reports are read",
+        "numbers out of range, of the wrong type or in the wrong place are refused",
+        "a command keeps its numbers and true or false as they are"
+      ],
+      "e2e": [
+        "desktop: Stop puts a new, silent player in place of the old one, and Play starts the same song again",
+        "mobile: Stop puts a new, silent player in place of the old one, and Play starts the same song again",
+        "desktop: a player that never answers is said so, and the next choice gets a new one",
+        "mobile: a player that never answers is said so, and the next choice gets a new one",
+        "desktop: a player that falls silent after it has played is said so, and the next choice gets a new one",
+        "mobile: a player that falls silent after it has played is said so, and the next choice gets a new one",
+        "desktop: a song that is not on the tape shows no number and no time",
+        "mobile: a song that is not on the tape shows no number and no time",
+        "desktop: a player slow to listen is called until it answers, and asked again for its reports",
+        "mobile: a player slow to listen is called until it answers, and asked again for its reports",
+        "desktop: ${other} and Play right after a pause while a song loads say no \"Paused\"",
+        "mobile: ${other} and Play right after a pause while a song loads say no \"Paused\"",
+        "desktop: when a player stays with the song it was to leave, Play shows that song",
+        "mobile: when a player stays with the song it was to leave, Play shows that song",
+        "desktop: a player that never answers is called for five seconds, and then no more",
+        "mobile: a player that never answers is called for five seconds, and then no more",
+        "desktop: Play pressed right after quick choices is kept until the player is ready, and only one is built for them",
+        "mobile: Play pressed right after quick choices is kept until the player is ready, and only one is built for them",
+        "desktop: a song chosen before Play comes in a player of its own, and going back builds none",
+        "mobile: a song chosen before Play comes in a player of its own, and going back builds none",
+        "desktop: a song chosen after a press that started nothing comes in a player of its own too",
+        "mobile: a song chosen after a press that started nothing comes in a player of its own too",
+        "desktop: a player that did not load when the window opened is replaced by a new one at Play",
+        "mobile: a player that did not load when the window opened is replaced by a new one at Play",
+        "desktop: after Stop and Play, the volume sent again to the new player is waited for too: ${name}",
+        "mobile: after Stop and Play, the volume sent again to the new player is waited for too: ${name}",
+        "desktop: a key pressed as a new player answers counts, though it asks for the volume sent just before",
+        "mobile: a key pressed as a new player answers counts, though it asks for the volume sent just before",
+        "desktop: pressing Play plays the song in YouTube’s player, and the rest of the tape follows",
+        "mobile: pressing Play plays the song in YouTube’s player, and the rest of the tape follows",
+        "desktop: only the player itself is listened to",
+        "mobile: only the player itself is listened to"
       ]
     }
   }

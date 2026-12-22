@@ -1,29 +1,47 @@
-import { site } from '../../site.config.ts';
-import { createEngine, SETTLE_MS } from '../music/connection.ts';
 import {
+  createEngine,
+  sentence,
+  songs,
   startDeck,
   step,
+  tape,
   type Deck,
   type Input,
   type Output,
   type TimeMode,
-} from '../music/deck.ts';
-import { createDisplay, MODE_NAMES } from '../music/display.ts';
-import { createFields } from '../music/fields.ts';
-import { createMenuBar, type Heading } from '../music/menus.ts';
-import { createPanes } from '../music/panes.ts';
-import { createKeys, createLoudness } from '../music/transport.ts';
-import { sentence } from '../music/words.ts';
-import type { WindowModule } from '../shell/app.ts';
-import { el } from '../ui/element.ts';
-import type { MenuEntry } from '../ui/menu.ts';
-import { setAttribute, setText } from '../ui/update.ts';
+} from '../../music/index.ts';
+import type { WindowModule } from '../../shell/app.ts';
+import { el } from '../../ui/element.ts';
+import type { MenuEntry } from '../../ui/menu.ts';
+import { setAttribute, setText } from '../../ui/update.ts';
+import { createDisplay, MODE_NAMES } from './display.ts';
+import { createFields } from './fields.ts';
+import { createMenuBar, type Heading } from './menus.ts';
+import { createPanes } from './panes.ts';
+import { createKeys, createLoudness } from './transport.ts';
 
 const TICK_MS = 250;
+/** Quick choices of a song settle for this long, and only the last one is loaded. */
+const SETTLE_MS = 300;
 
-/** The only place the window says where the songs play, and only once the visitor asks. */
-const CREDIT =
-  'The songs belong to their owners. They play in YouTube’s player, hidden in this window, which loads when the window opens and plays only when you press Play.';
+/** Where the songs come from, and the credit each of them asks for: the window says it once the visitor asks. */
+function credits(): readonly string[] {
+  if (!songs.length) return ['There is nothing on this tape yet.'];
+  const from = [...new Set(songs.map(({ source }) => source.name))].join(' and ');
+  return [
+    `The songs belong to their owners. They come from ${from}, and nothing plays until you press Play.`,
+    ...tape.tracks.flatMap(({ title, credit }) => (credit ? [`${title}: ${credit}`] : [])),
+  ];
+}
+
+/** Gives the song its name on the lock screen of a phone, and on the media keys of a computer. */
+function announce(index: number): void {
+  if (!('mediaSession' in navigator)) return;
+  const track = tape.tracks[index];
+  navigator.mediaSession.metadata = track
+    ? new MediaMetadata({ title: track.title, artist: track.artist, album: tape.title })
+    : null;
+}
 
 /** Some devices set the loudness themselves and ignore a page that tries. Nothing is loaded to find out. */
 function fixedLoudness(): boolean {
@@ -64,35 +82,30 @@ function headings(deck: () => Deck, run: (input: Input) => void, actions: Action
         },
       ],
     },
-    { label: 'Help', entries: () => [{ label: `About ${site.music.title}`, run: actions.about }] },
+    { label: 'Help', entries: () => [{ label: `About ${tape.title}`, run: actions.about }] },
   ];
 }
 
 /**
- * The CD player of 1998 for the songs in site.config.ts. The sound comes from a player that is silent until the visitor
- * presses Play, and the window shows only what that player reports. Nothing here moves with the sound.
+ * The CD player of 1998 for the songs in site.config.ts. It is silent until the visitor presses Play, and shows only
+ * what the player of the song reports. Nothing here moves with the sound.
  */
 export const mount: WindowModule['mount'] = (body, { signal, close }) => {
-  const { tracks, title } = site.music;
-  const ids = tracks.map(({ youtube }) => youtube);
+  const { tracks, title } = tape;
   let deck = startDeck(tracks.length);
   let ticking: ReturnType<typeof setInterval> | undefined;
   let settling: ReturnType<typeof setTimeout> | undefined;
 
   const run = (input: Input) => {
     const result = step(deck, input, performance.now());
-    const chosen = !result.deck.loaded && result.deck.cue !== deck.cue;
+    const before = deck;
     deck = result.deck;
     result.out.forEach(carry);
-    if (chosen) engine.cue(deck.cue);
+    if (!before.loaded && deck.cue !== before.cue) engine.prepare(deck.cue);
+    if (deck.playing !== before.playing) announce(deck.playing);
     paint();
   };
-  const engine = createEngine(ids, signal, ({ video, ...news }) =>
-    run({
-      kind: 'news',
-      news: { ...news, ...(video !== undefined && { video: ids.indexOf(video) }) },
-    }),
-  );
+  const engine = createEngine(songs, signal, (news) => run({ kind: 'news', news }));
   const display = createDisplay(run);
   const keys = createKeys(run);
   const fields = createFields(tracks, title, run);
@@ -106,7 +119,11 @@ export const mount: WindowModule['mount'] = (body, { signal, close }) => {
   const panes = createPanes();
   const said = el('span', { class: 'music__said' });
   const status = el('p', { class: 'music__status', role: 'status' }, said);
-  const about = el('div', { id: 'music-info', class: 'well prose music__about', hidden: true });
+  const about = el(
+    'div',
+    { id: 'music-info', class: 'well prose music__about', hidden: true },
+    ...credits().map((text) => el('p', {}, text)),
+  );
   const info = el(
     'button',
     {
@@ -117,9 +134,7 @@ export const mount: WindowModule['mount'] = (body, { signal, close }) => {
     },
     'Info',
   );
-  // Built on the first press, so that until then nothing in the window names the source.
   const showAbout = (shown: boolean) => {
-    if (!about.childElementCount) about.append(el('p', {}, CREDIT));
     about.hidden = !shown;
     info.setAttribute('aria-expanded', String(shown));
     if (shown) about.scrollIntoView({ block: 'nearest' });
@@ -148,7 +163,7 @@ export const mount: WindowModule['mount'] = (body, { signal, close }) => {
     } else if (output.kind === 'settle') {
       clearTimeout(settling);
       settling = setTimeout(() => run({ kind: 'settle' }), SETTLE_MS);
-    } else engine.send(output.func, output.args);
+    } else engine.send(output.command);
   }
 
   function paint() {
@@ -167,6 +182,7 @@ export const mount: WindowModule['mount'] = (body, { signal, close }) => {
   signal.addEventListener('abort', () => {
     clearInterval(ticking);
     clearTimeout(settling);
+    announce(-1);
   });
 
   body.classList.add('frame__body--flush', 'frame__body--status');
@@ -184,7 +200,6 @@ export const mount: WindowModule['mount'] = (body, { signal, close }) => {
         about,
       ),
       panes.element,
-      engine.element,
     ),
   );
   engine.prepare(deck.cue);

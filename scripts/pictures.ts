@@ -43,11 +43,6 @@ async function desktop(width: number, height: number, phone = false) {
     reducedMotion: 'reduce',
     ...(phone && { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }),
   });
-  // Nothing in a picture plays, so nothing may reach YouTube or Google.
-  await context.route(
-    (url) => /youtube|ytimg|googlevideo|google/.test(url.hostname),
-    (route) => route.abort(),
-  );
   const page = await context.newPage();
   await page.goto('http://127.0.0.1:4390/?wake');
   const mistake = page.locator('.broken');

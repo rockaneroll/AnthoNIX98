@@ -1,17 +1,27 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { StandIn } from '../support/player.ts';
 import {
+  forget,
   key,
   openMusic,
   playing,
-  received,
+  sent as sentTo,
   slider,
-  standInFrame,
   start,
   status,
 } from './music-helpers.ts';
 
-const sent = async (page: Page) =>
-  (await received(page)).filter(({ func }) => func === 'setVolume').map(({ args }) => args[0]);
+const sent = (page: Page) => sentTo(page, 'volume');
+/** Waits, to the frame, until the player was sent a volume. */
+const sentOne = (page: Page) =>
+  page.waitForFunction(
+    () =>
+      (window as unknown as { player: StandIn }).player.received.some(
+        ([name]) => name === 'volume',
+      ),
+    undefined,
+    { polling: 'raf' },
+  );
 
 type Step = readonly ['ArrowDown' | 'ArrowUp', number];
 
@@ -111,14 +121,14 @@ for (const [name, steps] of CASES) {
 
 const down: Step = ['ArrowDown', 100];
 const up: Step = ['ArrowUp', 100];
-/** Keys before Stop, and keys pressed as soon as the new player has been sent the volume again. */
+/** Keys before Stop, and keys pressed as soon as the player has been sent the volume again. */
 const AGAIN: readonly (readonly [string, readonly Step[], readonly Step[]])[] = [
   ['down, down, then down, down', [down, down], [down, down]],
   ['down, up, then down, up, down', [down, up], [down, up, down]],
 ];
 
 for (const [name, before, after] of AGAIN) {
-  test(`after Stop and Play, the volume sent again to the new player is waited for too: ${name}`, async ({
+  test(`after Stop and Play, the volume sent again is waited for too: ${name}`, async ({
     page,
   }) => {
     await openMusic(page, { slow: 400 });
@@ -129,18 +139,11 @@ for (const [name, before, after] of AGAIN) {
     await page.waitForTimeout(1400);
     await expect(volume).toHaveAttribute('aria-valuetext', `${first.value} percent`);
     await key(page, 'Stop').click();
+    await forget(page);
     await key(page, 'Play').click();
     await volume.focus();
-    // The new player has answered, and the visitor's volume has gone to it again.
-    const player = await standInFrame(page);
-    await player.waitForFunction(
-      () =>
-        (window as unknown as { received?: { func: string }[] }).received?.some(
-          ({ func }) => func === 'setVolume',
-        ),
-      undefined,
-      { polling: 'raf' },
-    );
+    // The player has answered, and the visitor's volume has gone to it again.
+    await sentOne(page);
     await watch(page);
     const from = await volume.evaluate((node: HTMLInputElement) => node.valueAsNumber);
     const { want, value } = await press(page, after, from);
@@ -153,7 +156,7 @@ for (const [name, before, after] of AGAIN) {
   });
 }
 
-test('a key pressed as a new player answers counts, though it asks for the volume sent just before', async ({
+test('a key pressed as the player answers again counts, though it asks for the volume sent just before', async ({
   page,
 }) => {
   await openMusic(page, { slow: 400 });
@@ -161,19 +164,13 @@ test('a key pressed as a new player answers counts, though it asks for the volum
   const volume = slider(page, 'Volume');
   await volume.focus();
   await page.keyboard.press('ArrowDown');
+  expect(await sent(page)).toEqual([75]);
+  await forget(page);
   // Stop and Play at once, by script, so that the keyboard stays on the slider.
   for (const name of ['Stop', 'Play'])
     await key(page, name).evaluate((button: HTMLElement) => button.click());
-  const player = await standInFrame(page);
-  await player.waitForFunction(
-    () =>
-      (window as unknown as { received?: { func: string }[] }).received?.some(
-        ({ func }) => func === 'setVolume',
-      ),
-    undefined,
-    { polling: 'raf' },
-  );
-  // The new player says its own 80 and is sent 75 again; Down from 80 asks for 75 too, inside 150 ms of the last send.
+  await sentOne(page);
+  // The player still says 80 and is sent 75 again; Down from 80 asks for 75 too, inside 150 ms of the last send.
   await page.keyboard.press('ArrowDown');
   await page.waitForTimeout(1400);
   expect(await sent(page)).toEqual([75, 75]);

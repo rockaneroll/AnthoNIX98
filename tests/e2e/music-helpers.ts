@@ -1,38 +1,35 @@
-import { expect, type Frame, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { site } from '../support/config/site.config.ts';
-import { elsewhere, standIn, type Received, type StandInOptions } from '../support/player.ts';
+import {
+  standIn,
+  type Facts,
+  type Received,
+  type StandIn,
+  type StandInOptions,
+} from '../support/player.ts';
 import { frame, shortcut } from './helpers.ts';
 
-export const PLAYER = 'https://www.youtube-nocookie.com';
-export const { tracks, title } = site.music;
-const YOUTUBE = /youtube|ytimg|googlevideo/;
+export const { title } = site.music;
+/** The songs of the example, each with the file it comes in. The last one is of another source. */
+export const tracks = site.music.tracks.map((track) => ({
+  title: track.title,
+  artist: track.artist,
+  file: 'file' in track ? track.file : `${track.song}.wav`,
+}));
 
-/**
- * Opens the music window from its shortcut, with the stand-in in place of the player. Nothing reaches YouTube or
- * Google: the player's address is answered by the stand-in, anything else there is refused. Gives every address
- * asked for on YouTube's hosts.
- */
-export async function openMusic(page: Page, options: StandInOptions = {}) {
-  const asked: string[] = [];
-  page.on('request', (request) => {
-    if (YOUTUBE.test(request.url())) asked.push(request.url());
-  });
-  await page.route(
-    (url) => /youtube|ytimg|googlevideo|google/.test(url.hostname),
-    (route) =>
-      route.request().url().startsWith(`${PLAYER}/embed/`)
-        ? route.fulfill({ contentType: 'text/html', body: standIn(options) })
-        : route.abort(),
-  );
-  await page.route('https://elsewhere.example/**', (route) =>
-    route.fulfill({ contentType: 'text/html', body: elsewhere(tracks[1]!.youtube) }),
-  );
+/** Opens the music window from its shortcut, with the browser's own player. */
+export async function openWindow(page: Page) {
   await page.goto('./?wake');
   await expect(frame(page, 'about')).toBeVisible();
   await shortcut(page, 'music').focus();
   await page.keyboard.press('Enter');
   await expect(frame(page, 'music').locator('.music')).toBeVisible();
-  return asked;
+}
+
+/** Opens the music window with the stand-in in place of the browser's player. */
+export async function openMusic(page: Page, options: StandInOptions = {}) {
+  await page.addInitScript(standIn, options);
+  await openWindow(page);
 }
 
 export const music = (page: Page) => frame(page, 'music');
@@ -88,75 +85,65 @@ export async function choose(page: Page, menu: string, item: string) {
   await music(page).getByRole('menu', { name: menu }).getByText(item, { exact: true }).click();
 }
 
-/** How many players are on the page. */
+type Player = Window & { player: StandIn };
+
+/** How many players have a song. */
 export const players = (page: Page) =>
-  page.frames().filter((f) => f.url().startsWith(PLAYER)).length;
-export const playerFrame = (page: Page) => page.frames().find((f) => f.url().startsWith(PLAYER));
+  page.evaluate(() => (window as unknown as Player).player.count);
 
-/** The stand-in in the window now, once it has loaded. */
-export async function standInFrame(page: Page): Promise<Frame> {
-  await expect.poll(() => playerFrame(page)?.url() ?? '').not.toBe('');
-  return playerFrame(page)!;
-}
-
-/** Calls one of the stand-in's hooks: tick, end, moveOn, fail, skip, leave, quiet or report. */
-export async function hook(page: Page, name: string, ...args: unknown[]) {
-  const player = await standInFrame(page);
-  await player.evaluate(
+type Hooks = Pick<StandIn, 'tick' | 'end' | 'fail' | 'quiet'>;
+/** Has the player do something by itself: tick, end, fail or fall quiet. */
+export const hook = <Name extends keyof Hooks>(
+  page: Page,
+  name: Name,
+  ...args: Parameters<Hooks[Name]>
+) =>
+  page.evaluate(
     ([name, args]) =>
-      (window as unknown as Record<string, (...rest: unknown[]) => unknown>)[name]!(...args),
+      (window as unknown as { player: Record<string, (...rest: unknown[]) => void> }).player[name]!(
+        ...args,
+      ),
     [name, args] as const,
   );
-}
+/** Has the player say one of its events once these are the facts, though it was told to be quiet. */
+export const report = (page: Page, facts: Facts, event?: string) =>
+  page.evaluate(([facts, event]) => (window as unknown as Player).player.report(facts, event), [
+    facts,
+    event,
+  ] as const);
 
-type StandIn = Window & { song: string; received: Received[] };
+/** The song in the player, by its place on the tape. */
+export const songIn = async (page: Page) => {
+  const song = await page.evaluate(() => (window as unknown as Player).player.song);
+  return tracks.findIndex(({ file }) => file === song);
+};
 
-/** The song in the one player of the window, by its place on the tape. */
-export async function songIn(page: Page): Promise<number | string> {
-  if (players(page) !== 1) return `${players(page)} players`;
-  // A frame taken away while it is asked has no answer.
-  const song = await playerFrame(page)!
-    .evaluate(() => (window as unknown as StandIn).song)
-    .catch(() => 'gone');
-  return tracks.findIndex(({ youtube }) => youtube === song);
-}
-
-/** The commands the stand-in in the window now has received, apart from the requests for reports. */
+/** Everything the player was asked, a song by its place on the tape. */
 export async function received(page: Page): Promise<Received[]> {
-  const player = await standInFrame(page);
-  const all = await player.evaluate(() => (window as unknown as StandIn).received);
-  return all.filter(({ func }) => func !== 'addEventListener');
+  const all = await page.evaluate(() => (window as unknown as Player).player.received);
+  return all.map(([name, ...values]) =>
+    name === 'load'
+      ? [name, tracks.findIndex(({ file }) => file === values[0])]
+      : [name, ...values],
+  );
 }
-export const funcs = async (page: Page) => (await received(page)).map(({ func }) => func);
+export const funcs = async (page: Page) => (await received(page)).map(([name]) => name);
 export const last = async (page: Page) => (await received(page)).at(-1);
-/** The arguments of every command of this name, in order. */
-export const sent = async (page: Page, name: string) =>
-  (await received(page)).filter(({ func }) => func === name).map(({ args }) => args);
-/** What the player gets for a song by its place on the tape: the song from its beginning. */
-export const from = (index: number) => [tracks[index]!.youtube, 0];
-
-/** Every player the page builds, by the place of its song on the tape. */
-export function builds(page: Page) {
-  const built: number[] = [];
-  page.on('request', (request) => {
-    const { origin, pathname } = new URL(request.url());
-    if (origin === PLAYER)
-      built.push(tracks.findIndex(({ youtube }) => pathname === `/embed/${youtube}`));
+/** The value of everything it was asked by this name, in order: ['load', 1] gives 1. */
+export const sent = async (page: Page, asked: string) =>
+  (await received(page)).filter(([name]) => name === asked).map(([, value]) => value);
+/** What a test reads as received counts from here. */
+export const forget = (page: Page) =>
+  page.evaluate(() => {
+    (window as unknown as Player).player.received = [];
   });
-  return built;
-}
 
-/**
- * Chooses a song in the Track list while stopped, presses Play, and waits until the player says it plays. What a test
- * reads as received counts from there.
- */
+/** Chooses a song in the Track list while stopped, presses Play, and waits until the player says it plays. */
 export async function start(page: Page, index = 0) {
   await track(page).selectOption(String(index));
   await key(page, 'Play').click();
   await expect(status(page)).toHaveText(playing(index));
-  await playerFrame(page)!.evaluate(() => {
-    (window as unknown as StandIn).received = [];
-  });
+  await forget(page);
 }
 
 /** Every sentence the status line says from now on. */

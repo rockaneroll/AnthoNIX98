@@ -33,19 +33,19 @@ test('quick Track choices while playing settle into one load', () => {
 });
 
 test('Skip moves 10 seconds from the reported time, or on from a seek on its way, within the song', () => {
-  const at83 = feed(playing(), [news({ time: 83, length: 291, state: 2 }), 1000]).deck;
+  const at83 = feed(playing(), [news({ time: 83, length: 291, state: 'paused' }), 1000]).deck;
   const twice = feed(at83, [{ kind: 'skip', by: 10 }, 1100], [{ kind: 'skip', by: 10 }, 1200]);
-  expect(sent(twice.out)).toEqual(['seekTo 93 true', 'seekTo 103 true']);
-  expect(sent(feed(at83, [{ kind: 'skip', by: -100 }, 1100]).out)).toEqual(['seekTo 0 true']);
-  expect(sent(feed(at83, [{ kind: 'skip', by: 300 }, 1100]).out)).toEqual(['seekTo 291 true']);
+  expect(sent(twice.out)).toEqual(['seek 93', 'seek 103']);
+  expect(sent(feed(at83, [{ kind: 'skip', by: -100 }, 1100]).out)).toEqual(['seek 0']);
+  expect(sent(feed(at83, [{ kind: 'skip', by: 300 }, 1100]).out)).toEqual(['seek 291']);
   // A new name forgets the time, so there is nothing to skip from.
-  const forgot = feed(at83, [news({ video: 1 }), 1100], [news({ video: 0 }), 1200]).deck;
+  const forgot = feed(at83, [news({ song: 1 }), 1100], [news({ song: 0 }), 1200]).deck;
   expect(feed(forgot, [{ kind: 'skip', by: 10 }, 1300]).out).toEqual([]);
   // Nor without a reported length.
   const noLength = feed(
     startDeck(2),
     [press('play'), 0],
-    [news({ ready: true, video: 0, state: 2, time: 5 }), 100],
+    [news({ song: 0, state: 'paused', time: 5 }), 100],
   ).deck;
   expect(feed(noLength, [{ kind: 'skip', by: 10 }, 200]).out).toEqual([]);
   expect(feed(startDeck(2), [{ kind: 'skip', by: 10 }, 0]).out).toEqual([]);
@@ -72,13 +72,13 @@ test('Disc Time Remaining and Total Play are known only once every length they n
     startDeck(4),
     [{ kind: 'select', index: 1 }, 0],
     [press('play'), 10],
-    [news({ ready: true, video: 1, state: 2, time: 60, length: 200 }), 100],
+    [news({ song: 1, state: 'paused', time: 60, length: 200 }), 100],
   ).deck;
   expect([discLeft(begun, 60), totalLength(begun)]).toEqual([undefined, undefined]);
   // The player names the songs after it and says how long they are, and comes back.
   const told = (deck: Deck, ...songs: (readonly [number, number])[]) =>
-    feed(deck, ...songs.map(([video, length]) => [news({ video, length }), 200] as const), [
-      news({ video: 1, time: 60, state: 2 }),
+    feed(deck, ...songs.map(([song, length]) => [news({ song, length }), 200] as const), [
+      news({ song: 1, time: 60, state: 'paused' }),
       300,
     ]).deck;
   const most = told(begun, [2, 100], [3, 150]);
@@ -87,7 +87,7 @@ test('Disc Time Remaining and Total Play are known only once every length they n
   expect(discLeft(all, 60)).toBe(140 + 100 + 150 + 120);
   expect(totalLength(all)).toBe(200 + 100 + 150 + 120);
   // The first song is the last of this round: only its own time is left.
-  const last = feed(all, [news({ video: 0, time: 20, state: 2 }), 400]).deck;
+  const last = feed(all, [news({ song: 0, time: 20, state: 'paused' }), 400]).deck;
   expect(discLeft(last, 20)).toBe(100);
   expect(totalLength(startDeck(0))).toBe(0);
 });
@@ -96,7 +96,7 @@ test('back on the song the player has, the wait ends and nothing loads, whatever
   // Next, then Previous back to the song that plays before the choice settles.
   const back = feed(
     playing(),
-    [news({ time: 120, state: 1 }), 900],
+    [news({ time: 120, state: 'playing' }), 900],
     [press('next'), 1000],
     [press('previous'), 1050],
   );
@@ -107,8 +107,8 @@ test('back on the song the player has, the wait ends and nothing loads, whatever
   const skipped = feed(back.deck, [{ kind: 'skip', by: 10 }, 1100], [press('settle'), 1350]);
   expect(skipped.deck.seek?.to).toBeCloseTo(130.2);
   expect(loads(skipped.out)).toEqual([]);
-  // Buffering, cued or not started yet: the player has the song all the same.
-  for (const state of [3, 5, -1]) {
+  // Loading or not started yet: the player has the song all the same.
+  for (const state of ['loading', 'ready'] as const) {
     const chosen = feed(
       playing(),
       [news({ state }), 900],
@@ -119,7 +119,7 @@ test('back on the song the player has, the wait ends and nothing loads, whatever
     expect(loads(feed(chosen.deck, [press('settle'), 1350]).out), `state ${state}`).toEqual([]);
   }
   // A song that failed, or that has ended, is loaded again.
-  for (const said of [{ error: 150 }, { state: 0 }]) {
+  for (const said of [{ error: 'the file is damaged' }, { state: 'ended' }] as const) {
     const again = feed(
       playing(),
       [news(said), 900],
@@ -148,8 +148,8 @@ test('a late report of an earlier volume answers only that one, never the volume
   // word is that same volume.
   const fresh = feed(deck, [press('next'), 1200], [press('settle'), 1500]).deck;
   expect(fresh.sentVolumes).toBe(undefined);
-  const heard = feed(fresh, [news({ ready: true, video: 1, volume: 65 }), 1600]);
-  expect(sent(heard.out)).toContain('setVolume 65');
+  const heard = feed(fresh, [news({ song: 1, volume: 65 }), 1600]);
+  expect(sent(heard.out)).toContain('volume 65');
   expect(heard.deck.sentVolumes).toEqual([65]);
   expect(feed(heard.deck, [news({ volume: 65 }), 2000]).deck.sentVolumes).toEqual([]);
 });

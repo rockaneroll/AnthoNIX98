@@ -145,9 +145,11 @@ test('a song that cannot play says why within the two lines, though its title is
   await widen(page);
   await openMusic(page);
   await start(page, 3);
-  await hook(page, 'fail', 150);
+  await hook(page, 'fail', 4);
   const said = status(page).locator('.music__said');
-  await expect(said).toHaveText(/^Cannot play here \(not allowed on other sites\): /);
+  await expect(said).toHaveText(
+    /^Cannot play here \(missing, or a kind this browser cannot play\): /,
+  );
   // The end of the reason lies inside the two lines that are shown; what is cut is of the title only.
   const { reasonBottom, shownBottom, hidden } = await said.evaluate((node) => {
     const text = node.firstChild!;

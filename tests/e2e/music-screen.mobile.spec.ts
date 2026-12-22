@@ -117,7 +117,7 @@ test('on touch the status line is never cut: a long sentence takes the lines it 
 }) => {
   await openMusic(page);
   await start(page, 3);
-  await hook(page, 'fail', 150);
+  await hook(page, 'fail', 4);
   const said = status(page).locator('.music__said');
   await expect(said).toHaveText(/^Cannot play here/);
   const hidden = await said.evaluate((node) => node.scrollHeight - node.clientHeight);

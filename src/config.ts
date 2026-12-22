@@ -1,5 +1,6 @@
 import type { AssistantConfig } from './ai/index.ts';
 import type { Icon } from './icons/pixel.ts';
+import type { MusicConfig } from './music/index.ts';
 import type { Theme } from './shell/theme.ts';
 import type { Wallpaper } from './shell/wallpaper.ts';
 
@@ -20,22 +21,9 @@ export interface SiteConfig {
   readonly chime: boolean;
   /** Public repositories the weekly job reads, as owner/repository. With none named, it reads this one. */
   readonly crawl: readonly string[];
-  /** The songs in the music window. They play in YouTube's own player, and nothing of them is in the repository. */
+  /** The songs in the music window: files in public/music/, or songs of a source in music.config.ts. */
   readonly music: MusicConfig;
   readonly assistant: AssistantConfig;
-}
-
-export interface Track {
-  readonly title: string;
-  readonly artist: string;
-  /** The 11 letters after watch?v= in the address of an upload by the artist or their label. */
-  readonly youtube: string;
-}
-
-export interface MusicConfig {
-  /** The title of the window. */
-  readonly title: string;
-  readonly tracks: readonly Track[];
 }
 
 export interface StoryConfig {

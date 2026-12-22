@@ -9,7 +9,7 @@ import {
   number,
   openMusic,
   panes,
-  received,
+  sent,
   slider,
   start,
   status,
@@ -55,18 +55,17 @@ test('a quick drag of Volume sends at most one volume every 150 ms, and always t
   await page.mouse.move(at(20), y + height / 2, { steps: 12 });
   await page.mouse.up();
   const took = Date.now() - began;
-  const volumes = async () =>
-    (await received(page)).filter(({ func }) => func === 'setVolume').map(({ args }) => args[0]);
+  const volumes = () => sent(page, 'volume');
   const final = Number(await volume.inputValue());
   expect(final).toBeLessThan(40);
   await expect.poll(async () => (await volumes()).at(-1)).toBe(final);
   const moves = await page.evaluate(
     () => (window as unknown as { moves: { count: number } }).moves,
   );
-  const sent = (await volumes()).length;
+  const count = (await volumes()).length;
   expect(moves.count).toBeGreaterThan(4);
-  expect(sent).toBeLessThan(moves.count);
-  expect(sent).toBeLessThanOrEqual(2 + Math.floor(took / 150));
+  expect(count).toBeLessThan(moves.count);
+  expect(count).toBeLessThanOrEqual(2 + Math.floor(took / 150));
 });
 
 test('the window opens at about 320 by 300, a menu bar over a black readout beside the keys', async ({

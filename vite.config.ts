@@ -16,7 +16,7 @@ const useExample = (): Plugin => ({
   name: 'use-example',
   enforce: 'pre',
   resolveId(source) {
-    const name = /^(?:\.\.\/)+((?:site|story|windows|ai)\.config\.ts)$/.exec(source)?.[1];
+    const name = /^(?:\.\.\/)+((?:site|story|windows|ai|music)\.config\.ts)$/.exec(source)?.[1];
     return name && process.env.EXAMPLE_SITE ? resolve(EXAMPLE, name) : undefined;
   },
 });

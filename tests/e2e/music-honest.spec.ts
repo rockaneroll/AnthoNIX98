@@ -8,16 +8,16 @@ import {
   openMusic,
   panes,
   playing,
+  report,
   sent,
   slider,
-  standInFrame,
   start,
   status,
   track,
   tracks,
 } from './music-helpers.ts';
 
-const [first, second, , fourth] = tracks;
+const [first, second] = tracks;
 
 /** Plays the first song, pauses it, and has the player report 1:23 of 4:51. */
 async function stillAt83(page: Page) {
@@ -47,17 +47,19 @@ test('a player that says nothing of the next song, Stop and the end of the tape 
   await mute(page).focus();
   await page.keyboard.press('Space');
   await page.waitForTimeout(300);
-  expect(await sent(page, 'mute')).toHaveLength(1);
-  expect(await sent(page, 'unMute')).toEqual([]);
+  expect(await sent(page, 'mute')).toEqual([true]);
   await expect(mute(page)).not.toBeChecked();
   await key(page, 'Stop').click();
   await expect(status(page)).toHaveText('Stopped');
   await unknown('stopped');
-  // The first song again, with the sound the visitor chose, to the end of the tape.
+  // The last song of a round, with the sound the visitor chose, to the end of the tape.
+  await hook(page, 'quiet', false);
   await start(page);
   await expect(mute(page)).toBeChecked();
-  await hook(page, 'moveOn', fourth!.youtube);
-  await expect(status(page)).toHaveText(playing(3));
+  for (const next of [1, 2, 3]) {
+    await hook(page, 'end');
+    await expect(status(page)).toHaveText(playing(next));
+  }
   await hook(page, 'end');
   await expect(status(page)).toHaveText('The tape has ended.');
   await unknown('ended');
@@ -75,23 +77,6 @@ test('after a pause the time goes on from where the player stopped', async ({ pa
   await expect(status(page)).toHaveText(playing(0));
   // Nothing past 30 seconds was reported, and less than a second has gone by.
   expect(await digits(page).textContent()).toBe('00:30');
-});
-
-test('a player slow to listen is called until it answers, and asked again for its reports', async ({
-  page,
-}) => {
-  // It sends something that is not JSON, misses the first calls, and forgets what it was asked before it answered.
-  await openMusic(page, { junk: true, deaf: 2, forgets: true });
-  await key(page, 'Play').click();
-  await expect(status(page)).toHaveText(playing(0));
-  const player = await standInFrame(page);
-  const calls = await player.evaluate(() => (window as unknown as { calls: number }).calls);
-  expect(calls).toBeGreaterThanOrEqual(3);
-  // Errors reach the window only when it asked for them again.
-  await hook(page, 'fail', 150);
-  await expect(status(page)).toHaveText(
-    `Cannot play here (not allowed on other sites): “${first!.title}”`,
-  );
 });
 
 test('while Next waits, the display shows no time of the song before', async ({ page }) => {
@@ -123,13 +108,13 @@ test('while Next waits, the display shows no time of the song before', async ({ 
 
 test('Skip keys never seek from a time the player did not report', async ({ page }) => {
   await openMusic(page);
-  await start(page);
-  await hook(page, 'moveOn', second!.youtube);
-  await hook(page, 'tick', 150);
+  // The length of the second song is known, and then the player says nothing when it comes back to it.
+  await start(page, 1);
+  await key(page, 'Next Track').click();
+  await expect(status(page)).toHaveText(playing(2));
   await hook(page, 'quiet');
-  // Each new name forgets the time; the length of the song stays known.
-  await hook(page, 'report', { videoData: { video_id: first!.youtube } });
-  await hook(page, 'report', { videoData: { video_id: second!.youtube } });
+  await key(page, 'Previous Track').click();
+  await expect(status(page)).toHaveText(`Loading ${second!.title}…`);
   await expect(music(page).getByRole('timer')).toHaveText('Song 2 of 4, time not known yet');
   await expect(panes(page).last()).toHaveText('Track: 03:20 m:s');
   const forwards = key(page, 'Skip Forwards (10 seconds)');
@@ -138,14 +123,14 @@ test('Skip keys never seek from a time the player did not report', async ({ page
   await forwards.focus();
   await page.keyboard.press('Enter');
   await page.waitForTimeout(300);
-  expect(await sent(page, 'seekTo')).toEqual([]);
+  expect(await sent(page, 'seek')).toEqual([]);
   // An unavailable key keeps the keyboard.
   await expect(forwards).toBeFocused();
-  // A reported time: the key is there again, and steps from it.
-  await hook(page, 'report', { currentTime: 195, playerState: 2 });
+  // A reported time: the key is there again, and steps from it, to just before the end.
+  await report(page, { time: 195, length: 200, ready: 4, paused: true });
   await expect(forwards).toHaveAttribute('aria-disabled', 'false');
   await page.keyboard.press('Enter');
-  await expect.poll(() => sent(page, 'seekTo')).toEqual([[200, true]]);
+  await expect.poll(() => sent(page, 'seek')).toEqual([199.75]);
 });
 
 test('quick Skip presses add up while a seek is on its way', async ({ page }) => {
@@ -159,12 +144,7 @@ test('quick Skip presses add up while a seek is on its way', async ({ page }) =>
   await expect(music(page).getByRole('timer')).toHaveText(
     'Song 1 of 4, going to 1 minute 43 seconds',
   );
-  await expect
-    .poll(() => sent(page, 'seekTo'))
-    .toEqual([
-      [93, true],
-      [103, true],
-    ]);
+  await expect.poll(() => sent(page, 'seek')).toEqual([93, 103]);
 });
 
 test('quick Volume keys add up while the player is slow to report', async ({ page }) => {
@@ -178,7 +158,7 @@ test('quick Volume keys add up while the player is slow to report', async ({ pag
   await expect(volume).toHaveAttribute('aria-valuetext', 'Going to 75 percent');
   await page.waitForTimeout(150);
   await page.keyboard.press('ArrowDown');
-  await expect.poll(() => sent(page, 'setVolume')).toEqual([[75], [70]]);
+  await expect.poll(() => sent(page, 'volume')).toEqual([75, 70]);
   await expect(volume).toHaveAttribute('aria-valuetext', '70 percent');
   await expect(volume).toHaveValue('70');
 });
@@ -206,7 +186,7 @@ test('every Volume key counts while the player is slow, and the thumb never goes
     await page.waitForTimeout(pause);
   }
   // Six steps of 5 down from 80, each one sent on from the last.
-  await expect.poll(async () => (await sent(page, 'setVolume')).at(-1)).toEqual([50]);
+  await expect.poll(async () => (await sent(page, 'volume')).at(-1)).toBe(50);
   await expect(volume).toHaveAttribute('aria-valuetext', '50 percent');
   await page.waitForTimeout(600);
   await expect(volume).toHaveValue('50');
@@ -241,7 +221,7 @@ test('a Volume key the other way while the player is slow counts too, and the th
     await page.keyboard.press(press);
     await page.waitForTimeout(pause);
   }
-  await expect.poll(() => sent(page, 'setVolume')).toEqual([[75], [80], [85]]);
+  await expect.poll(() => sent(page, 'volume')).toEqual([75, 80, 85]);
   await expect(volume).toHaveAttribute('aria-valuetext', '85 percent');
   const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
   expect(seen).toEqual([80, 75, 80, 85]);
@@ -250,7 +230,7 @@ test('a Volume key the other way while the player is slow counts too, and the th
 test('a song that could not play, and then plays, is shown as playing', async ({ page }) => {
   await openMusic(page);
   await start(page);
-  await hook(page, 'fail', 5);
+  await hook(page, 'fail', 2);
   const option = track(page).locator('option').first();
   await expect(option).toHaveText(`${first!.title} (cannot play here)`);
   await expect(key(page, 'Play')).toHaveAttribute('aria-disabled', 'false');

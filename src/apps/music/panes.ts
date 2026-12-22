@@ -1,7 +1,6 @@
-import { el } from '../ui/element.ts';
-import { setText } from '../ui/update.ts';
-import { shown, type Deck } from './deck.ts';
-import { timeText, totalLength } from './time.ts';
+import { shown, timeText, totalLength, type Deck } from '../../music/index.ts';
+import { el } from '../../ui/element.ts';
+import { setText } from '../../ui/update.ts';
 
 /**
  * The status bar of two panes: how long the whole tape plays, and how long the song shown is. Each shows dashes until
@@ -13,8 +12,7 @@ export function createPanes() {
   const element = el('div', { class: 'music__panes' }, total, track);
   const paint = (deck: Deck) => {
     setText(total, `Total Play: ${timeText(totalLength(deck))} m:s`);
-    const length = deck.foreign ? undefined : deck.lengths.get(shown(deck));
-    setText(track, `Track: ${timeText(length)} m:s`);
+    setText(track, `Track: ${timeText(deck.lengths.get(shown(deck)))} m:s`);
   };
   return { element, paint };
 }

@@ -41,7 +41,8 @@ const COUNT_ON_MS = 1500;
 export function position(deck: Deck, now: number): number | undefined {
   const { time } = deck;
   if (!time || waiting(deck)) return undefined;
-  const on = deck.state === 1 ? Math.min(Math.max(now - time.at, 0), COUNT_ON_MS) / 1000 : 0;
+  const on =
+    deck.state === 'playing' ? Math.min(Math.max(now - time.at, 0), COUNT_ON_MS) / 1000 : 0;
   const length = lengthOf(deck);
   return Math.max(0, Math.min(time.seconds + on, length ?? Infinity));
 }

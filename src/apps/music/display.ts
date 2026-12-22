@@ -1,7 +1,17 @@
-import { el } from '../ui/element.ts';
-import { setAttribute, setText } from '../ui/update.ts';
-import { shown, type Deck, type Input, type TimeMode } from './deck.ts';
-import { discLeft, lengthOf, position, spokenTime, timeText, totalLength } from './time.ts';
+import { el } from '../../ui/element.ts';
+import { setAttribute, setText } from '../../ui/update.ts';
+import {
+  discLeft,
+  lengthOf,
+  position,
+  shown,
+  spokenTime,
+  timeText,
+  totalLength,
+  type Deck,
+  type Input,
+  type TimeMode,
+} from '../../music/index.ts';
 
 /** The names of the time modes, as the View menu and the readout give them. */
 export const MODE_NAMES: Readonly<Record<TimeMode, string>> = {
@@ -20,11 +30,13 @@ const two = (value: number) => String(value).padStart(2, '0');
 
 /** "[02]": the song shown, lit once the player says it plays it or holds it paused. */
 function numberFor(deck: Deck): Shown {
-  if (deck.foreign) return { text: '[--]', lit: false };
   const index = shown(deck);
   const text = `[${two(deck.count ? index + 1 : 0)}]`;
   if (!deck.loaded) return { text, lit: true };
-  return { text, lit: deck.inPlayer === index && (deck.state === 1 || deck.state === 2) };
+  return {
+    text,
+    lit: deck.inPlayer === index && (deck.state === 'playing' || deck.state === 'paused'),
+  };
 }
 
 const unknown: Shown = { text: '--:--', lit: false };
@@ -61,7 +73,6 @@ function clockFor(deck: Deck, now: number): Shown {
 
 function spokenFor(deck: Deck, now: number): string {
   if (!deck.count) return 'No songs';
-  if (deck.foreign) return 'Not on this tape';
   const song = `Song ${shown(deck) + 1} of ${deck.count}`;
   if (!deck.loaded) return `${song}, stopped`;
   const length = lengthOf(deck);
@@ -102,7 +113,7 @@ export function createDisplay(dispatch: (input: Input) => void) {
     const name = MODE_NAMES[deck.mode];
     setAttribute(time, 'aria-label', name);
     setAttribute(time, 'title', name);
-    setAttribute(time, 'data-paused', deck.loaded && deck.state === 2 && '');
+    setAttribute(time, 'data-paused', deck.loaded && deck.state === 'paused' && '');
     show(number, numberFor(deck));
     show(digits, clockFor(deck, now));
     setText(timer, spokenFor(deck, now));

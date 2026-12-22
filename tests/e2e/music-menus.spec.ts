@@ -10,6 +10,8 @@ import {
   openMusic,
   panes,
   players,
+  playing,
+  report,
   slider,
   start,
   status,
@@ -17,7 +19,7 @@ import {
   tracks,
 } from './music-helpers.ts';
 
-const [first, second, third, fourth] = tracks;
+const [first] = tracks;
 const heading = (page: Page, name: string) =>
   music(page).getByRole('menubar').getByRole('menuitem', { name, exact: true });
 const menu = (page: Page, name: string) => music(page).getByRole('menu', { name });
@@ -86,7 +88,7 @@ test('the menu bar is one stop for Tab, and the arrow keys open and move through
 test('View chooses what the readout counts, and the times of the round wait for every length', async ({
   page,
 }) => {
-  await openMusic(page, { durations: { [first!.youtube]: 291 } });
+  await openMusic(page, { durations: { [first!.file]: 291 } });
   await start(page);
   await key(page, 'Pause').click();
   await expect(status(page)).toHaveText('Paused');
@@ -101,18 +103,26 @@ test('View chooses what the readout counts, and the times of the round wait for 
     expect(await pane.getAttribute('role')).toBeNull();
     expect(await pane.getAttribute('aria-live')).toBeNull();
   }
-  for (const song of [second, third]) await hook(page, 'moveOn', song!.youtube);
+  for (const next of [1, 2]) {
+    await hook(page, 'end');
+    await expect(status(page)).toHaveText(playing(next));
+  }
   await expect(panes(page).first()).toHaveText('Total Play: --:-- m:s');
   await expect(digits(page)).toHaveText('--:--');
   // The last song of the round: every length is known now.
-  await hook(page, 'moveOn', fourth!.youtube);
-  await hook(page, 'report', { currentTime: 50, playerState: 2 });
+  await hook(page, 'end');
+  await expect(status(page)).toHaveText(playing(3));
+  await report(page, { time: 50, paused: true });
   await expect(panes(page)).toHaveText(['Total Play: 14:51 m:s', 'Track: 03:20 m:s']);
   await expect(digits(page)).toHaveText('-02:30');
   await expect(digits(page)).not.toHaveAttribute('data-soft');
   // On the second song, the rest of the round is the rest of it and the two after it.
-  await hook(page, 'moveOn', second!.youtube);
-  await hook(page, 'report', { currentTime: 20, playerState: 2 });
+  await choose(page, 'Options', 'Continuous Play');
+  for (const next of [0, 1]) {
+    await hook(page, 'end');
+    await expect(status(page)).toHaveText(playing(next));
+  }
+  await report(page, { time: 20, paused: true });
   await expect(digits(page)).toHaveText('-09:40');
   await music(page).getByRole('menuitem', { name: 'View', exact: true }).click();
   await expect(radio(page, 'Disc Time Remaining')).toHaveAttribute('aria-checked', 'true');
@@ -144,15 +154,7 @@ test('Volume Control gives the slider the keyboard, About opens Info, and Exit c
 });
 
 test('where the device sets the loudness itself, Volume Control goes to Mute', async ({ page }) => {
-  await page.addInitScript(() => {
-    const { get } = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume') ?? {};
-    Object.defineProperty(HTMLMediaElement.prototype, 'volume', {
-      configurable: true,
-      get,
-      set() {},
-    });
-  });
-  await openMusic(page);
+  await openMusic(page, { fixed: true });
   await choose(page, 'View', 'Volume Control');
   await expect(mute(page)).toBeFocused();
   await control(music(page), 'Close').click();
