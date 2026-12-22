@@ -1,9 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { standIn } from '../support/player.ts';
+import type { StandIn } from '../support/player.ts';
 import {
-  builds,
   choose,
-  from,
   funcs,
   hook,
   key,
@@ -11,8 +9,8 @@ import {
   mute,
   music,
   openMusic,
-  PLAYER,
   playing,
+  received,
   sent,
   shows,
   slider,
@@ -24,95 +22,40 @@ import {
 } from './music-helpers.ts';
 
 const [first, second, third, fourth] = tracks;
-const refusal = (title: string) => `Cannot play here (not allowed on other sites): “${title}”`;
+const refusal = (title: string) =>
+  `Cannot play here (missing, or a kind this browser cannot play): “${title}”`;
 const options = (page: Page) => track(page).locator('option');
 
 test('Play reaches a ready player in the press itself, and nothing else does', async ({ page }) => {
-  const built = builds(page);
   await openMusic(page);
-  await expect.poll(() => songIn(page)).toBe(0);
   await page.waitForTimeout(500);
-  // Said right after the press, before anything else can run: what the player got before it was sent in the press.
-  await music(page).evaluate((node) => {
+  // Read right after the press, before anything else can run: a browser plays only what was asked in the press.
+  const asked = await music(page).evaluate((node) => {
     node.querySelector<HTMLElement>('[aria-label="Play"]')?.click();
-    const mark = JSON.stringify({ event: 'command', func: 'mark', args: [] });
-    node.querySelector('iframe')?.contentWindow?.postMessage(mark, '*');
+    return [...(window as unknown as { player: StandIn }).player.received];
   });
+  expect(asked).toEqual([['load', first!.file], ['play']]);
   await expect(status(page)).toHaveText(playing(0));
-  expect(await funcs(page)).toEqual(['playVideo', 'mark']);
-  expect(built).toEqual([0]);
+  expect(await received(page)).toEqual([['load', 0], ['play']]);
 });
 
-test('Play pressed right after quick choices is kept until the player is ready, and only one is built for them', async ({
+test('Play pressed right after quick choices plays the last of them, and no other', async ({
   page,
 }) => {
-  const built = builds(page);
-  await openMusic(page, { deaf: 5 });
+  await openMusic(page);
+  const said = await listen(page);
   for (const index of ['3', '1', '2']) await track(page).selectOption(index);
   await key(page, 'Play').click();
-  await expect(status(page)).toHaveText(`Loading ${third!.title}…`);
-  await expect.poll(() => songIn(page)).toBe(2);
-  expect(await funcs(page)).toEqual([]);
   await expect(status(page)).toHaveText(playing(2));
-  expect(await funcs(page)).toEqual(['playVideo']);
   await page.waitForTimeout(500);
-  expect(built).toEqual([0, 2]);
-});
-
-test('a song chosen before Play comes in a player of its own, and going back builds none', async ({
-  page,
-}) => {
-  const built = builds(page);
-  await openMusic(page);
-  await expect.poll(() => songIn(page)).toBe(0);
-  for (const index of ['1', '3', '0']) await track(page).selectOption(index);
-  await page.waitForTimeout(500);
-  expect(built).toEqual([0]);
-  for (const index of ['2', '1']) await track(page).selectOption(index);
-  await expect.poll(() => songIn(page)).toBe(1);
-  // Safari plays nothing in a player that was given another song before it ever played.
-  await key(page, 'Play').click();
-  await expect(status(page)).toHaveText(playing(1));
-  expect(await funcs(page)).toEqual(['playVideo']);
-  expect(built).toEqual([0, 1]);
-});
-
-test('a song chosen after a press that started nothing comes in a player of its own too', async ({
-  page,
-}) => {
-  const built = builds(page);
-  await openMusic(page, { hold: true });
-  await key(page, 'Play').click();
-  await expect(status(page)).toHaveText('Not started yet. Press Play again.', { timeout: 6000 });
-  await key(page, 'Next Track').click();
-  await expect(status(page)).toHaveText(`Loading ${second!.title}…`);
-  await expect.poll(() => songIn(page)).toBe(1);
-  expect(built).toEqual([0, 1]);
-  // Its press was over before it was ready.
-  await expect.poll(() => funcs(page)).toEqual(['playVideo']);
-  await key(page, 'Play').click();
-  await expect(status(page)).toHaveText(playing(1));
-});
-
-test('a player that did not load when the window opened is replaced by a new one at Play', async ({
-  page,
-}) => {
-  const built = builds(page);
-  await openMusic(page, { silent: true });
-  // As long as it is called: from then on nobody waits for it.
-  await page.waitForTimeout(5500);
-  await page.route(`${PLAYER}/embed/**`, (route) =>
-    route.fulfill({ contentType: 'text/html', body: standIn() }),
-  );
-  await key(page, 'Play').click();
-  await expect(status(page)).toHaveText(playing(0));
-  expect(built).toEqual([0, 0]);
+  expect(await said()).toEqual([`Loading ${third!.title}…`, playing(2)]);
+  expect((await funcs(page)).filter((name) => name === 'play')).toEqual(['play']);
+  expect(await songIn(page)).toBe(2);
 });
 
 test('the tape goes on by itself in one player, each song once, until the round is over', async ({
   page,
 }) => {
-  const built = builds(page);
   await openMusic(page);
   await start(page, 2);
   const said = await listen(page);
@@ -120,13 +63,14 @@ test('the tape goes on by itself in one player, each song once, until the round 
     await hook(page, 'end');
     await shows(page, next, true);
   }
-  expect(await sent(page, 'loadVideoById')).toEqual([from(3), from(0), from(1)]);
-  expect(await said()).toEqual([playing(3), playing(0), playing(1)]);
-  expect(built).toEqual([0, 2]);
+  expect(await sent(page, 'load')).toEqual([3, 0, 1]);
+  expect((await said()).filter((words) => !words.startsWith('Loading'))).toEqual(
+    [3, 0, 1].map(playing),
+  );
   await hook(page, 'end');
   await expect(status(page)).toHaveText('The tape has ended.');
   await expect.poll(() => songIn(page)).toBe(2);
-  expect(built).toEqual([0, 2, 2]);
+  expect((await received(page)).at(-1)).toEqual(['load', 2]);
 });
 
 test('on the way to another song the window says no "Paused", and Pause works at once', async ({
@@ -150,11 +94,11 @@ test('on the way to another song the window says no "Paused", and Pause works at
 test('a song that cannot play is passed over when the tape comes to it, and marked in the list', async ({
   page,
 }) => {
-  await openMusic(page, { refuses: [second!.youtube, third!.youtube] });
+  await openMusic(page, { refuses: [second!.file, third!.file] });
   await start(page);
   await hook(page, 'end');
   await expect(status(page)).toHaveText(playing(3));
-  expect(await sent(page, 'loadVideoById')).toEqual([from(1), from(2), from(3)]);
+  expect(await sent(page, 'load')).toEqual([1, 2, 3]);
   await expect(options(page)).toHaveText([
     first!.title,
     `${second!.title} (cannot play here)`,
@@ -166,7 +110,7 @@ test('a song that cannot play is passed over when the tape comes to it, and mark
 });
 
 test('a song somebody chooses that cannot play stays, and says why', async ({ page }) => {
-  await openMusic(page, { refuses: [second!.youtube] });
+  await openMusic(page, { refuses: [second!.file] });
   await start(page);
   await key(page, 'Next Track').click();
   await expect(status(page)).toHaveText(refusal(second!.title));
@@ -174,7 +118,7 @@ test('a song somebody chooses that cannot play stays, and says why', async ({ pa
   await expect(status(page)).toHaveText(refusal(second!.title));
   await shows(page, 1, false);
   await expect.poll(() => songIn(page)).toBe(1);
-  expect(await sent(page, 'loadVideoById')).toEqual([from(1)]);
+  expect(await sent(page, 'load')).toEqual([1]);
   await key(page, 'Next Track').click();
   await expect(status(page)).toHaveText(playing(2));
 });
@@ -182,7 +126,8 @@ test('a song somebody chooses that cannot play stays, and says why', async ({ pa
 test('a song that said it cannot play before anyone pressed Play says so after the press', async ({
   page,
 }) => {
-  await openMusic(page, { refuses: [first!.youtube] });
+  await openMusic(page, { refuses: [first!.file] });
+  await hook(page, 'fail', 4);
   await page.waitForTimeout(500);
   // Nobody asked for it yet.
   await expect(status(page)).toHaveText('Ready');
@@ -193,11 +138,12 @@ test('a song that said it cannot play before anyone pressed Play says so after t
   await key(page, 'Next Track').click();
   await expect(status(page)).toHaveText(playing(1));
   await expect.poll(() => songIn(page)).toBe(1);
-  expect(await funcs(page)).toEqual(['playVideo']);
+  // It was tried again at Play.
+  expect(await sent(page, 'load')).toEqual([0, 0, 1]);
 });
 
 test('a round that ends with a song that cannot play is over all the same', async ({ page }) => {
-  await openMusic(page, { refuses: [fourth!.youtube] });
+  await openMusic(page, { refuses: [fourth!.file] });
   await start(page, 2);
   // Songs three, one and two play; the round began with the third, so the fourth is passed over.
   await hook(page, 'end');

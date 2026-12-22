@@ -1,25 +1,21 @@
 import { expect, test } from '@playwright/test';
-import { lies } from '../support/player.ts';
 import { control, task } from './helpers.ts';
 import {
   choose,
   digits,
   field,
-  from,
   funcs,
   hook,
   key,
-  mute,
   music,
   number,
   openMusic,
-  PLAYER,
   players,
   playing,
-  sent,
+  received,
+  report,
   shows,
   songIn,
-  standInFrame,
   start,
   status,
   title,
@@ -27,37 +23,39 @@ import {
   tracks,
 } from './music-helpers.ts';
 
-const [first, second] = tracks;
+const [first] = tracks;
 
 test('nothing plays until Play is pressed, and the songs are text', async ({ page }) => {
-  const asked = await openMusic(page);
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(request.url()));
+  await openMusic(page);
   const window = music(page);
   for (const { title } of tracks) await expect(window).toContainText(title);
   await expect(track(page).locator('option')).toHaveText(tracks.map(({ title }) => title));
   await expect(window.locator('b')).toHaveCount(0);
   await expect(window.locator('a')).toHaveCount(0);
-  // Not a word about where the songs come from: not in the text, a label or a tooltip.
+  // Not a word about where the songs come from until somebody asks: not in the text, a label or a tooltip.
   const words = await window.evaluate((node) =>
     [
-      node.textContent ?? '',
+      (node as HTMLElement).innerText,
       ...[...node.querySelectorAll('*')].flatMap((child) => [
         child.getAttribute('aria-label') ?? '',
         child.getAttribute('title') ?? '',
       ]),
     ].join('\n'),
   );
-  expect(words).not.toMatch(/youtube/i);
+  expect(words).not.toMatch(/this site|the shelf|\.wav|credit/i);
   await page.waitForTimeout(500);
-  // The player is there with the first song, and has been told nothing.
-  expect(asked.map((url) => new URL(url).pathname)).toEqual([`/embed/${first!.youtube}`]);
-  expect(await funcs(page)).toEqual([]);
+  // The player is there with the first song, and has been told nothing else.
+  expect(await received(page)).toEqual([['load', 0]]);
+  expect(asked.filter((url) => url.includes('/music/'))).toEqual([]);
   await expect(status(page)).toHaveText('Ready');
 });
 
 test('before anything plays, the track keys, the Track list, Continuous Play and the time modes play nothing', async ({
   page,
 }) => {
-  const asked = await openMusic(page);
+  await openMusic(page);
   await shows(page, 0, false);
   await expect(field(page, 'Title')).toHaveValue(title);
   await key(page, 'Next Track').click();
@@ -83,103 +81,45 @@ test('before anything plays, the track keys, the Track list, Continuous Play and
   // The one player has the song that is shown, ready and silent: a press must find it there.
   await expect.poll(() => songIn(page)).toBe(2);
   await page.waitForTimeout(500);
-  expect(new URL(asked.at(-1)!).pathname).toBe(`/embed/${tracks[2]!.youtube}`);
-  expect(await funcs(page)).toEqual([]);
+  // The last song is of another source: the player before it is silenced, and so is its own after it.
+  expect(await received(page)).toEqual([
+    ['load', 0],
+    ['load', 1],
+    ['load', 0],
+    ['pause'],
+    ['load', 3],
+    ['pause'],
+    ['load', 2],
+  ]);
   await expect(status(page)).toHaveText('Ready');
 });
 
-test('pressing Play plays the song in YouTube’s player, and the rest of the tape follows', async ({
+test('pressing Play plays the song, and the rest of the tape follows in the same player', async ({
   page,
 }, info) => {
-  const asked = await openMusic(page);
-  const player = music(page).locator('iframe');
-  await expect(player).toHaveCount(1);
-  const src = new URL((await player.getAttribute('src')) ?? '');
-  expect(src.origin).toBe(PLAYER);
-  expect(src.pathname).toBe(`/embed/${first!.youtube}`);
-  expect(src.searchParams.get('origin')).toBe(new URL(page.url()).origin);
-  // With a playlist the player starts at the song after the one pressed; with autoplay Safari stays silent.
-  for (const name of ['playlist', 'autoplay']) expect(src.searchParams.has(name), name).toBe(false);
-  for (const [name, value] of Object.entries({
-    controls: '0',
-    fs: '0',
-    playsinline: '1',
-    rel: '0',
-    enablejsapi: '1',
-  }))
-    expect(src.searchParams.get(name), name).toBe(value);
-  expect(await player.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin');
-  expect(await player.getAttribute('allow')).toBe('autoplay; encrypted-media');
-  expect(await player.getAttribute('allowfullscreen')).toBeNull();
-  expect(await player.getAttribute('title')).toBe('Sound');
+  await openMusic(page);
   await key(page, 'Play').click();
   await shows(page, 0, true);
   await expect(status(page)).toHaveText(playing(0));
   await expect(music(page).getByRole('link')).toHaveCount(0);
   await page.screenshot({ path: `test-results/screens/${info.project.name}-music.png` });
 
-  // At its end the same player gets the next song, once.
+  // At its end the same player gets the next song, once: a phone lets no other one start by itself.
   await hook(page, 'end');
   await shows(page, 1, true);
-  expect(await funcs(page)).toEqual(['playVideo', 'loadVideoById']);
-  expect(await sent(page, 'loadVideoById')).toEqual([from(1)]);
-  expect(asked).toHaveLength(1);
-});
-
-test('only the player itself is listened to', async ({ page }) => {
-  await openMusic(page);
-  await start(page);
-  const unchanged = async () => {
-    await page.waitForTimeout(400);
-    await shows(page, 0, true);
-    await expect(music(page).getByRole('timer')).not.toContainText('50 seconds');
-    await expect(music(page).getByRole('slider', { name: 'Volume' })).toHaveAttribute(
-      'aria-valuetext',
-      '80 percent',
-    );
-    await expect(mute(page)).not.toBeChecked();
-  };
-  const about = (id: string) => JSON.stringify({ event: 'infoDelivery', info: lies(id) });
-  // The page itself.
-  await page.evaluate((message) => window.postMessage(message, '*'), about(second!.youtube));
-  await unchanged();
-  // Another player from the same address, which is not the window's own.
-  await page.evaluate((url) => {
-    const other = document.createElement('iframe');
-    other.src = url;
-    document.body.append(other);
-  }, `${PLAYER}/embed/ZZZZZZZZZZZ`);
-  await expect
-    .poll(() => page.frames().filter((f) => f.url().includes('ZZZZZZZZZZZ')).length)
-    .toBe(1);
-  const other = page.frames().find((f) => f.url().includes('ZZZZZZZZZZZ'));
-  await other?.evaluate(
-    (id) => (window as unknown as { moveOn(id: string): void }).moveOn(id),
-    second!.youtube,
-  );
-  await other?.evaluate(
-    (info) => (window as unknown as { report(info: unknown): void }).report(info),
-    lies(second!.youtube),
-  );
-  await unchanged();
-  // The window's own player, once it has gone to another address.
-  await hook(page, 'leave');
-  await expect
-    .poll(() => page.frames().some((f) => f.url().startsWith('https://elsewhere.example/')))
-    .toBe(true);
-  await unchanged();
+  expect(await received(page)).toEqual([['load', 0], ['play'], ['load', 1], ['play']]);
+  expect(await players(page)).toBe(1);
 });
 
 test('a song that fails while playing marks no other song as playing', async ({ page }) => {
   await openMusic(page);
   await start(page);
   await hook(page, 'fail');
-  // The player names the next song, without saying that it plays.
-  await hook(page, 'report', { videoData: { video_id: second!.youtube } });
   await page.waitForTimeout(300);
-  // Named, not playing: the song the player is on is shown, but not lit, and Play stays.
-  await shows(page, 1, false);
+  // The song that failed is shown, but not lit, and Play is there to try it again.
+  await shows(page, 0, false);
   await expect(number(page)).toHaveAttribute('data-soft', '');
+  expect(await received(page)).toEqual([]);
 });
 
 test('a song that cannot play here says why, and nothing is shown as playing until one does', async ({
@@ -187,22 +127,23 @@ test('a song that cannot play here says why, and nothing is shown as playing unt
 }) => {
   await openMusic(page);
   await start(page);
-  await hook(page, 'fail', 150);
+  await hook(page, 'fail', 3);
   await expect(status(page)).toHaveText(
-    `Cannot play here (not allowed on other sites): “${first!.title}”`,
+    `Cannot play here (the file is damaged): “${first!.title}”`,
   );
   await expect(music(page).getByRole('link')).toHaveCount(0);
-  expect(await music(page).textContent()).not.toMatch(/youtube/i);
   await expect(track(page).locator('option').first()).toHaveText(
     `${first!.title} (cannot play here)`,
   );
-  // A song somebody chose is not passed over. If the player goes to another by itself, nothing is lit until it plays.
-  expect(await funcs(page)).toEqual([]);
-  await hook(page, 'skip', second!.youtube);
+  // A song somebody chose is not passed over, and nothing is lit until another one plays.
+  expect(await received(page)).toEqual([]);
+  await hook(page, 'quiet');
+  await key(page, 'Next Track').click();
+  await expect.poll(() => songIn(page)).toBe(1);
   await page.waitForTimeout(300);
   await shows(page, 1, false);
   await expect(number(page)).toHaveAttribute('data-soft', '');
-  await hook(page, 'moveOn', second!.youtube);
+  await report(page, { ready: 4, paused: false }, 'playing');
   await shows(page, 1, true);
 });
 
@@ -250,48 +191,21 @@ test('minimising or covering the window keeps the music playing', async ({ page 
     await control(page.locator('[data-window="about"]'), 'Maximise').click();
   await page.waitForTimeout(1000);
   await expect(music(page).locator('.music__status')).toHaveText(playing(0));
-  expect(await funcs(page)).not.toContain('pauseVideo');
+  expect(await funcs(page)).not.toContain('pause');
 });
 
-test('the player is never seen and never reached with the keyboard', async ({ page }, info) => {
+test('the player is never seen and never reached with the keyboard', async ({ page }) => {
   await openMusic(page);
   await start(page);
-  const player = music(page).locator('iframe');
-  await expect(music(page).locator('.music__engine')).toHaveAttribute('aria-hidden', 'true');
-  await expect(player).toHaveAttribute('tabindex', '-1');
-  const sizes =
-    info.project.name === 'mobile'
-      ? [
-          { width: 390, height: 844 },
-          { width: 844, height: 390 },
-        ]
-      : [{ width: 1280, height: 800 }];
-  for (const size of sizes) {
-    await page.setViewportSize(size);
-    await page.waitForTimeout(300);
-    const seen = await player.evaluate((frame) => {
-      const { left, top, width, height } = frame.getBoundingClientRect();
-      const style = getComputedStyle(frame);
-      return {
-        hit: document.elementFromPoint(left + width / 2, top + height / 2) === frame,
-        // Rendered, at full size and inside the screen, so that the browser keeps it running.
-        size: [width, height],
-        inside: left >= 0 && top >= 0 && left + width <= innerWidth && top + height <= innerHeight,
-        shown: [style.display, style.visibility, style.opacity],
-      };
-    });
-    expect(seen, `${size.width}x${size.height}`).toEqual({
-      hit: false,
-      size: [200, 200],
-      inside: true,
-      shown: ['block', 'visible', '1'],
-    });
-  }
-  const inside = await standInFrame(page);
+  // It is not on the page at all.
+  await expect(page.locator('audio, video, iframe, embed, object')).toHaveCount(0);
   await key(page, 'Track Time Elapsed').focus();
+  const reached: (string | null)[] = [];
   for (let i = 0; i < 16; i++) {
     await page.keyboard.press('Tab');
-    expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('IFRAME');
-    expect(await inside.evaluate(() => document.hasFocus())).toBe(false);
+    reached.push(await page.evaluate(() => document.activeElement?.tagName ?? null));
   }
+  expect(
+    reached.filter((name) => !['BUTTON', 'INPUT', 'SELECT', 'BODY'].includes(name ?? '')),
+  ).toEqual([]);
 });

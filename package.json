@@ -22,6 +22,7 @@
     "scan:dist": "node scripts/check-dist.ts",
     "crawl": "node scripts/crawl.ts public/archive.json",
     "asset": "node scripts/list-asset.ts",
+    "tune": "node scripts/tune.ts",
     "pictures": "npm run build && node scripts/pictures.ts",
     "hooks": "git config core.hooksPath .githooks",
     "check": "npm run types && npm run lint && npm run styles && npm run test && npm run build && npm run scan:dist && npm run scan && npm run test:e2e && npm run test:count"

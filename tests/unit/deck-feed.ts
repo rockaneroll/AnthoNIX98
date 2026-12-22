@@ -22,7 +22,7 @@ export const press = (
   kind: 'play' | 'pause' | 'stop' | 'next' | 'previous' | 'settle' | 'mute' | 'repeat' | 'tick',
 ): Input => ({ kind });
 export const sent = (out: readonly Output[]) =>
-  out.flatMap((o) => (o.kind === 'send' ? [[o.func, ...o.args].join(' ')] : []));
+  out.flatMap((o) => (o.kind === 'send' ? [o.command.join(' ')] : []));
 export const loads = (out: readonly Output[]) =>
   out.flatMap((o) => (o.kind === 'load' ? [o.index] : []));
 
@@ -31,8 +31,5 @@ export const playing = () =>
   feed(
     startDeck(4),
     [press('play'), 0],
-    [
-      news({ ready: true, video: 0, state: 1, time: 0, length: 200, volume: 80, muted: false }),
-      100,
-    ],
+    [news({ song: 0, state: 'playing', time: 0, length: 200, volume: 80, muted: false }), 100],
   ).deck;

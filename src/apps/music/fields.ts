@@ -1,8 +1,8 @@
-import { ARROW } from '../icons/glyphs.ts';
-import { pixelDrawing } from '../icons/pixel.ts';
-import { el } from '../ui/element.ts';
-import { setText } from '../ui/update.ts';
-import { shown, type Deck, type Input } from './deck.ts';
+import { ARROW } from '../../icons/glyphs.ts';
+import { pixelDrawing } from '../../icons/pixel.ts';
+import { shown, type Deck, type Input } from '../../music/index.ts';
+import { el } from '../../ui/element.ts';
+import { setText } from '../../ui/update.ts';
 
 interface Song {
   readonly title: string;
@@ -53,8 +53,7 @@ export function createFields(
 
   const paint = (deck: Deck) => {
     const index = shown(deck);
-    // Something that is not on the tape is none of its songs.
-    const song = deck.foreign ? undefined : songs[index];
+    const song = songs[index];
     if (artist.value !== (song?.artist ?? '')) artist.value = song?.artist ?? '';
     const at = song ? index : -1;
     if (list.selectedIndex !== at) list.selectedIndex = at;

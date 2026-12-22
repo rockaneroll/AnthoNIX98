@@ -1,10 +1,9 @@
-import { MEDIA } from '../icons/glyphs.ts';
-import { pixelDrawing } from '../icons/pixel.ts';
-import { el } from '../ui/element.ts';
-import { createTrackbar } from '../ui/trackbar.ts';
-import { setAttribute } from '../ui/update.ts';
-import type { Deck, Input } from './deck.ts';
-import { lengthOf, position } from './time.ts';
+import { MEDIA } from '../../icons/glyphs.ts';
+import { pixelDrawing } from '../../icons/pixel.ts';
+import { lengthOf, position, type Deck, type Input } from '../../music/index.ts';
+import { el } from '../../ui/element.ts';
+import { createTrackbar } from '../../ui/trackbar.ts';
+import { setAttribute } from '../../ui/update.ts';
 
 /** How far Skip Backwards and Skip Forwards move. */
 const SKIP_SECONDS = 10;
@@ -49,7 +48,7 @@ export function createKeys(dispatch: (input: Input) => void) {
 
   const paint = (deck: Deck, now: number) => {
     // Greyed only while the player says it plays, as the deck of 1998 did.
-    disable(play, !deck.count || (deck.loaded && deck.state === 1 && !deck.pending));
+    disable(play, !deck.count || (deck.loaded && deck.state === 'playing' && !deck.pending));
     disable(pause, !deck.loaded || !deck.heard);
     disable(stop, !deck.loaded);
     disable(previous, !deck.count || (deck.count === 1 && !deck.loaded));

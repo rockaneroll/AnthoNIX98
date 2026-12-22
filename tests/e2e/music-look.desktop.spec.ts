@@ -55,6 +55,17 @@ test('the status bar keeps its divider where it is, and holds the size grip in i
       return range.getBoundingClientRect().right;
     });
   expect(words).toBeLessThanOrEqual(grip.x);
+  // It can be seen and taken: nothing of the window lies over it.
+  const [x, y] = [grip.x + grip.width / 2, grip.y + grip.height / 2];
+  const top = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.className, [x, y]);
+  expect(top).toBe('frame__grip');
+  const { width, height } = await box(music(page));
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y + 30, { steps: 4 });
+  await page.mouse.up();
+  const after = await box(music(page));
+  expect([after.width - width, after.height - height]).toEqual([40, 30]);
 });
 
 /** Whether the computer has Tahoma: a word measures otherwise in it than in the font that stands in for it. */
@@ -63,7 +74,7 @@ const hasTahoma = (page: Page) =>
     const pen = document.createElement('canvas').getContext('2d')!;
     const width = (font: string) => {
       pen.font = font;
-      return pen.measureText('Running Up That Hill').width;
+      return pen.measureText('Left in the Drive').width;
     };
     return width('12px Tahoma, monospace') !== width('12px monospace');
   });
@@ -145,9 +156,11 @@ test('a song that cannot play says why within the two lines, though its title is
   await widen(page);
   await openMusic(page);
   await start(page, 3);
-  await hook(page, 'fail', 150);
+  await hook(page, 'fail', 4);
   const said = status(page).locator('.music__said');
-  await expect(said).toHaveText(/^Cannot play here \(not allowed on other sites\): /);
+  await expect(said).toHaveText(
+    /^Cannot play here \(missing, or a kind this browser cannot play\): /,
+  );
   // The end of the reason lies inside the two lines that are shown; what is cut is of the title only.
   const { reasonBottom, shownBottom, hidden } = await said.evaluate((node) => {
     const text = node.firstChild!;

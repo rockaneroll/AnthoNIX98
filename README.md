@@ -25,7 +25,7 @@ A few minutes later your desktop is at `https://<you>.github.io/<repository>/`, 
 - **A real desktop.** Windows you can drag, resize, minimise and maximise; a taskbar, a Start menu, a selection box, icons that snap to a grid, and a right-click menu. A phone has the same windows: drag one by its title bar, size it from its corner, and tap Maximise, or the title bar twice, to fill the screen. On a phone held sideways, the music window opens filling the screen, with its keys and fields side by side.
 - **An assistant with a persona.** It answers from a list of facts you write, names its source, and says so when it does not know. It runs in the visitor's browser with no server and no key, and it makes nothing up. Its [AI layer](#the-ai-layer) is where a model of your own plugs in.
 - **Readable by AI agents.** The build writes `llms.txt`, the facts as you wrote them, so an agent can read them without asking anyone.
-- **A music player.** Five songs from the story on a CD player laid out as in 1998: a green readout of the track and its time, Play, Pause and Stop over Previous Track, Skip Backwards, Skip Forwards and Next Track, read-only Artist and Title fields, a Track list, Volume with a Mute check box, the Disc, View, Options and Help menus, and a status bar with the total and the track's length. It shows only what the player reports, and dashes until it has; stopped, the time played is 00:00. The sound comes from YouTube's player, kept hidden under the deck, and it is silent until a visitor presses Play. It loads when the window opens, not before: Safari plays a song only if the player is there when Play is pressed. Closing the window takes it away. A hidden player goes against YouTube's terms for embedded players, which may stop it working at any time; a copy may want to show the player instead.
+- **A music player.** A CD player laid out as in 1998: a green readout of the track and its time, Play, Pause and Stop over Previous Track, Skip Backwards, Skip Forwards and Next Track, read-only Artist and Title fields, a Track list, Volume with a Mute check box, the Disc, View, Options and Help menus, and a status bar with the total and the track's length. It shows only what the player reports, and dashes until it has. One original tune is on the tape, and [your own music](#put-your-own-music-in) takes its place: files of your site, played by the browser itself, with no server and no key. Nothing is fetched until a visitor presses Play.
 - **A weekly archive.** A job on GitHub reads the public repositories you name and finds what connects them by counting words. The assistant can tell visitors about each one by name. No model, no key, and the site shows when it last ran.
 - **A terminal.** `DIR`, `CD`, `TYPE`, `START`, `ASK`, history and Tab completion.
 - **Start-up and shut-down.** A BIOS screen, a wake word, a chime and a picture that collapses to a line.
@@ -57,6 +57,7 @@ Everything that makes a copy yours is in these files. An update never has a reas
 | [`windows.config.ts`](windows.config.ts) | Which windows there are, and in which order                                             |
 | [`story.config.ts`](story.config.ts)     | The start-up screen and the little fiction in the Story window                          |
 | [`ai.config.ts`](ai.config.ts)           | Answer sources beyond the facts, such as a model behind a server of your own. None here |
+| [`music.config.ts`](music.config.ts)     | Places songs come from beyond the files in `public/music/`. None here                   |
 
 The settings in `site.config.ts`:
 
@@ -69,7 +70,7 @@ The settings in `site.config.ts`:
 | `wallpaper`                            | A plain colour, a pattern drawn in letters, or a picture in `public/`                                                       |
 | `startUp`, `chime`                     | Turn the start-up screen and the sound on or off                                                                            |
 | `crawl`                                | Public repositories the weekly job reads. It keeps their name, description, language and last change. Empty means this one. |
-| `music`                                | The title of the music window, and its songs: title, artist and the YouTube video id of an upload by the artist or label    |
+| `music`                                | The title of the music window, and its songs: title, artist, the file in `public/music/` and a credit if one is due         |
 | `assistant.title`, `names`, `greeting` | Who the assistant speaks about                                                                                              |
 | `assistant.facts`                      | What it may say. The first fact is about the person in general.                                                             |
 | `assistant.suggestions`                | The questions offered as buttons                                                                                            |
@@ -81,6 +82,27 @@ A picture or sound that you add has to be listed with its origin, or the checks 
 ```bash
 npm run asset -- public/sea.png "My own photo" "All rights reserved"
 ```
+
+### Put your own music in
+
+1. Copy the files to `public/music/`. MP3 plays in every browser.
+2. Name them in `site.config.ts`, in the order they play:
+
+   ```js
+   music: {
+     title: 'My Tape',
+     tracks: [
+       { title: 'Low Water', artist: 'Tide Tables', file: 'low-water.mp3' },
+       { title: 'Fog Horn', artist: 'Signal Hill', file: 'fog-horn.mp3', credit: 'CC BY 4.0' },
+     ],
+   },
+   ```
+
+3. List each one with its origin and licence, as above: `npm run asset -- public/music/low-water.mp3 "Written and recorded by me" "All rights reserved"`.
+
+Or say to your AI agent: “Put my music in.” The steps are written for it in [`AGENTS.md`](AGENTS.md).
+
+Put in only what you may publish: music you made, or music whose licence lets you share it. Buying or streaming a song does not give you that right, and anyone can download a file from a public repository.
 
 ## For developers
 
@@ -160,7 +182,7 @@ In a drawing, a dot is see-through and each letter is a colour: `k` black, `w` w
 | Stable                                                  | Internal                                        |
 | ------------------------------------------------------- | ----------------------------------------------- |
 | Everything `src/public.ts` exports                      | Every other module in `src/`                    |
-| The settings in the four configuration files            | How they are read                               |
+| The settings in the five configuration files            | How they are read                               |
 | The classes named above, and the names in `tokens.css`  | All other classes and the structure of the page |
 | `llms.txt` and `archive.json`, as the build writes them | `scripts/` and the steps of the workflows       |
 
@@ -196,6 +218,29 @@ A source runs in the visitor's browser, so it can hold no key. Point it at a ser
 
 A copy made before this layer may have named a proxy in `site.config.ts`. It is no longer asked, and the build says so. The example above posts the same `{ turns }` to `/ask` that the proxy took, so an answer source can point at a proxy that is still running.
 
+### The music layer
+
+What plays the tape lives in `src/music/`, and the rest of the site reaches it only through `src/music/index.ts`: lint refuses any other way in. It holds the rules of the deck and knows nothing of the window. A song with a `file` comes from `public/music/` and is played by the browser's own player.
+
+To play songs that are kept somewhere else, name a music source in `music.config.ts`:
+
+```ts
+import { audioPlayer, type MusicSource } from './src/public.ts';
+
+const shelf: MusicSource = {
+  name: 'my shelf',
+  open: audioPlayer((song) => `https://music.example.com/${song}.mp3`),
+};
+
+export const sources: readonly MusicSource[] = [shelf];
+```
+
+A song on the tape then names the source instead of a file: `{ title: 'Low Water', artist: 'Tide Tables', source: 'my shelf', song: 'low-water' }`.
+
+`audioPlayer` is enough for every song that has an address. For a service with a player of its own, write `open(hear)` yourself. It makes the player and gives back `load`, `play`, `pause`, `seek`, `volume`, `mute` and `close`, and it tells `hear` the `state`, `time`, `length`, `volume`, `muted` or `error` each time one of them changes. The window shows what it is told and nothing else, so tell it only what the player really says. The types in `src/music/source.ts` describe each part.
+
+A source runs in the visitor's browser, so it can hold no key. Each source has a player of its own. Some browsers let only the player that was pressed go on by itself, so a song of another source may need its own press of Play.
+
 ## Run it on your computer
 
 Needs Node 22.18 or later.
@@ -211,7 +256,7 @@ npm run dev
 
 **Can I skip the start-up screen?** Press any key, or link to your site with `?wake` at the end. To drop it for everyone, set `startUp: false`.
 
-**Does it work on a phone?** Yes. One tap opens an icon, and a finger drags, sizes, minimises and maximises the windows as a mouse does. The music stops when the screen locks or another app comes to the front: the browser pauses a player that cannot be seen, and YouTube's terms do not allow one to play in the background.
+**Does it work on a phone?** Yes. One tap opens an icon, and a finger drags, sizes, minimises and maximises the windows as a mouse does. The music plays on when the screen locks or another app comes to the front, and the next song follows.
 
 **The weekly job has stopped?** GitHub turns schedules off after 60 days without activity in a repository, and a fork starts with them off. Open **Actions → weekly**, enable it, and press **Run workflow**.
 
@@ -221,7 +266,7 @@ npm run dev
 
 **Is this made by Microsoft?** No. It is an independent tribute and is not connected with Microsoft. It contains none of their icons, sounds or code.
 
-**What does YouTube learn?** Nothing, until a visitor opens the music window. Then its player loads, silent, from `youtube-nocookie.com`, YouTube's address that sets no cookies until a video plays, and YouTube sees the visit as it sees any other. YouTube's own terms apply from there. Nothing plays until the visitor presses Play. The player is hidden under the deck and only its sound is heard, which goes against YouTube's terms for embedded players: they ask for a player that can be seen. YouTube may stop it working at any time, and on an iPhone it may need a second press of Play when the first comes before the player is ready. A copy may want to show the player instead. The window names YouTube only when a visitor presses Info. There is no spectrum: the sound stays inside YouTube's player, so anything that danced along would be made up.
+**Does anyone learn what a visitor plays?** Only the host of your site, which serves the song like any other file of the page. Nothing is fetched until the visitor presses Play, and no other site is asked. A source you add in `music.config.ts` is another matter: then the place it points at sees the visit.
 
 **Can it speak my language?** Everything in the configuration files can, and so can the assistant. The desktop's own labels, such as Start and Close, are in English.
 
@@ -235,7 +280,7 @@ Bugs, ideas and pull requests are welcome: start with [CONTRIBUTING.md](CONTRIBU
 
 **The code is under the [MIT License](LICENSE)**, and so are the example wallpaper, icons, story and character that come with it. Use them for anything, commercial work included.
 
-**The songs are not in this repository, and not under its licence.** The music window lists five songs and plays uploads by their artists or labels through YouTube's own player, hidden in the window, which YouTube's terms for embedded players do not allow; a copy may want to show the player instead. The recordings belong to their owners. A copy may keep the list or put in its own.
+**The tune on the tape is original.** `scripts/tune.ts` writes _Left in the Drive_ note by note, and the file is under the MIT License too. Music you put in keeps its own licence.
 
 **The AnthoNIX and AnthoNIX98 names, the AnthoNIX logo, and the original AnthoNIX wallpaper and story are not.** All rights in them are reserved. The template does not use that artwork; it can still be seen in earlier versions in the history, and the MIT License does not cover it there either.
 

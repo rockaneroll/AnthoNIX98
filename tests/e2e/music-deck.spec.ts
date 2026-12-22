@@ -1,10 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  builds,
   choose,
   digits,
-  field,
-  from,
   funcs,
   hook,
   key,
@@ -13,6 +10,8 @@ import {
   number,
   openMusic,
   panes,
+  received,
+  report,
   playing,
   sent,
   shows,
@@ -38,7 +37,7 @@ test('Enter on the shortcut gives Play the keyboard, and Enter on Play plays the
   await openMusic(page);
   await expect(key(page, 'Play')).toBeFocused();
   await page.waitForTimeout(300);
-  expect(await funcs(page)).toEqual([]);
+  expect(await funcs(page)).toEqual(['load']);
   await page.keyboard.press('Enter');
   await expect.poll(() => songIn(page)).toBe(0);
   await expect(status(page)).toHaveText(playing(0));
@@ -62,7 +61,7 @@ test('Track Time Remaining shows what remains, and nothing before the length is 
   page,
 }) => {
   // A player that has not said how long its song is.
-  await openMusic(page, { durations: { [first!.youtube]: 0 } });
+  await openMusic(page, { durations: { [first!.file]: 0 } });
   await start(page);
   await key(page, 'Pause').click();
   await expect(status(page)).toHaveText('Paused');
@@ -100,31 +99,20 @@ test('Skip keys seek 10 seconds from where the song is, and show where they go',
   const forwards = key(page, 'Skip Forwards (10 seconds)');
   await forwards.focus();
   await page.keyboard.press('Enter');
-  await expect
-    .poll(() => last(page))
-    .toEqual({
-      func: 'seekTo',
-      args: [93, true],
-      types: ['number', 'boolean'],
-    });
+  await expect.poll(() => last(page)).toEqual(['seek', 93]);
   // Asked for, not reported: the time it goes to is shown, not lit.
   await expect(digits(page)).toHaveText('01:33');
   await expect(digits(page)).toHaveAttribute('data-soft', '');
   await expect(music(page).getByRole('timer')).toHaveText(
     'Song 1 of 4, going to 1 minute 33 seconds',
   );
-  await hook(page, 'report', { currentTime: 93 });
+  await report(page, { time: 93 });
   await expect(digits(page)).not.toHaveAttribute('data-soft');
   await expect(music(page).getByRole('timer')).toHaveText(
     'Song 1 of 4, 1 minute 33 seconds of 4 minutes 51 seconds',
   );
   await key(page, 'Skip Backwards (10 seconds)').click();
-  await expect
-    .poll(() => sent(page, 'seekTo'))
-    .toEqual([
-      [93, true],
-      [83, true],
-    ]);
+  await expect.poll(() => sent(page, 'seek')).toEqual([93, 83]);
   await expect(forwards).toHaveAttribute('title', 'Skip Forwards (10 seconds)');
 });
 
@@ -132,40 +120,35 @@ test('Pause and Play ask the player, and Play while playing asks nothing', async
   await openMusic(page);
   await start(page);
   await key(page, 'Pause').click();
-  await expect.poll(() => funcs(page)).toEqual(['pauseVideo']);
+  await expect.poll(() => funcs(page)).toEqual(['pause']);
   await expect(status(page)).toHaveText('Paused');
   await expect(key(page, 'Play')).toHaveAttribute('aria-disabled', 'false');
   await key(page, 'Play').click();
-  await expect.poll(() => funcs(page)).toEqual(['pauseVideo', 'playVideo']);
+  await expect.poll(() => funcs(page)).toEqual(['pause', 'play']);
   await expect(status(page)).toHaveText(playing(0));
   // Greyed only now that the player says it plays, and a press asks nothing.
   await expect(key(page, 'Play')).toHaveAttribute('aria-disabled', 'true');
   await key(page, 'Play').click({ force: true });
   await page.waitForTimeout(400);
-  expect(await funcs(page)).toEqual(['pauseVideo', 'playVideo']);
+  expect(await funcs(page)).toEqual(['pause', 'play']);
 });
 
-test('Stop puts a new, silent player in place of the old one, and Play starts the same song again', async ({
-  page,
-}) => {
-  const built = builds(page);
+test('Stop silences the player, and Play starts the same song again', async ({ page }) => {
   await openMusic(page);
   await start(page, 1);
   await key(page, 'Stop').click();
   await expect(status(page)).toHaveText('Stopped');
-  await expect.poll(() => songIn(page)).toBe(1);
-  expect(built).toEqual([0, 1, 1]);
+  // Given its song anew, a player is silent until it is told to play.
+  expect(await received(page)).toEqual([['load', 1]]);
   await expect(digits(page)).toHaveText('00:00');
   await expect(key(page, 'Stop')).toBeFocused();
   await expect(key(page, 'Stop')).toHaveAttribute('aria-disabled', 'true');
   await expect(key(page, 'Pause')).toHaveAttribute('aria-disabled', 'true');
   await shows(page, 1, false);
   await page.waitForTimeout(500);
-  expect(await funcs(page)).toEqual([]);
   await key(page, 'Play').click();
   await expect(status(page)).toHaveText(playing(1));
-  expect(await funcs(page)).toEqual(['playVideo']);
-  expect(built).toEqual([0, 1, 1]);
+  expect(await received(page)).toEqual([['load', 1], ['play']]);
 });
 
 test('Next loads the next song, which is marked only once it plays', async ({ page }) => {
@@ -178,7 +161,7 @@ test('Next loads the next song, which is marked only once it plays', async ({ pa
   await expect(status(page)).toHaveText(playing(0));
   await key(page, 'Next Track').click();
   await expect.poll(() => songIn(page)).toBe(1);
-  expect((await funcs(page)).at(-1)).toBe('loadVideoById');
+  expect((await received(page)).slice(-2)).toEqual([['load', 1], ['play']]);
   await shows(page, 1, false);
   await expect(number(page)).toHaveAttribute('data-soft', '');
   await key(page, 'Play').click();
@@ -186,7 +169,6 @@ test('Next loads the next song, which is marked only once it plays', async ({ pa
 });
 
 test('quick presses of Next add up to one load', async ({ page }) => {
-  const built = builds(page);
   await openMusic(page);
   await start(page);
   await expect(number(page)).not.toHaveAttribute('data-soft');
@@ -196,10 +178,7 @@ test('quick presses of Next add up to one load', async ({ page }) => {
   await expect(number(page)).toHaveAttribute('data-soft', '');
   await expect(status(page)).toHaveText(playing(3));
   await page.waitForTimeout(500);
-  // One and the same player: only one that has played may start the next song without another press.
-  expect(await funcs(page)).toEqual(['loadVideoById']);
-  expect(await sent(page, 'loadVideoById')).toEqual([from(3)]);
-  expect(built).toEqual([0]);
+  expect(await sent(page, 'load')).toEqual([3]);
 });
 
 test('Previous goes back to the start after 3 seconds, and to the song before within them', async ({
@@ -209,7 +188,7 @@ test('Previous goes back to the start after 3 seconds, and to the song before wi
   await start(page);
   await hook(page, 'tick', 10);
   await key(page, 'Previous Track').click();
-  await expect.poll(() => sent(page, 'seekTo')).toEqual([[0, true]]);
+  await expect.poll(() => sent(page, 'seek')).toEqual([0]);
   await key(page, 'Previous Track').click();
   await expect.poll(() => songIn(page)).toBe(3);
 });
@@ -218,11 +197,16 @@ test('at the end of the round the tape starts again with Continuous Play, and st
   page,
 }) => {
   await openMusic(page);
-  // The round starts at the second song, so it ends with the first.
+  /** The round starts at the second song, so it ends with the first. */
+  const toTheFirst = async () => {
+    for (const next of [2, 3, 0]) {
+      await hook(page, 'end');
+      await expect(status(page)).toHaveText(playing(next));
+    }
+  };
   await start(page, 1);
   await choose(page, 'Options', 'Continuous Play');
-  await hook(page, 'moveOn', first!.youtube);
-  await expect(status(page)).toHaveText(playing(0));
+  await toTheFirst();
   await hook(page, 'end');
   await expect.poll(() => songIn(page)).toBe(1);
   await expect(status(page)).toHaveText(playing(1));
@@ -232,13 +216,11 @@ test('at the end of the round the tape starts again with Continuous Play, and st
     music(page).getByRole('menuitemcheckbox', { name: 'Continuous Play' }),
   ).toHaveAttribute('aria-checked', 'false');
   await page.keyboard.press('Escape');
-  await hook(page, 'moveOn', first!.youtube);
-  await expect(status(page)).toHaveText(playing(0));
+  await toTheFirst();
   await hook(page, 'end');
   await expect(status(page)).toHaveText('The tape has ended.');
   // Ready for the next Play, and silent.
-  await expect.poll(() => songIn(page)).toBe(1);
-  expect(await funcs(page)).toEqual([]);
+  expect((await received(page)).at(-1)).toEqual(['load', 1]);
   await shows(page, 1, false);
 });
 
@@ -251,15 +233,14 @@ test('a player that does not start is said so, and Play asks it again', async ({
   await shows(page, 0, false);
   await expect(number(page)).toHaveAttribute('data-soft', '');
   await key(page, 'Play').click();
-  await expect.poll(() => funcs(page)).toEqual(['playVideo', 'playVideo']);
+  await expect.poll(() => funcs(page)).toEqual(['load', 'play', 'play']);
   await expect(status(page)).toHaveText(playing(0));
   await shows(page, 0, true);
 });
 
-test('a player that never answers is said so, and the next choice gets a new one', async ({
+test('a player that never answers is said so, and the next choice is asked of it all the same', async ({
   page,
 }) => {
-  const built = builds(page);
   await openMusic(page, { silent: true });
   await key(page, 'Play').click();
   await expect(status(page)).toHaveText(`Loading ${first!.title}…`);
@@ -267,39 +248,19 @@ test('a player that never answers is said so, and the next choice gets a new one
   await shows(page, 0, false);
   await key(page, 'Next Track').click();
   await expect(status(page)).toHaveText(`Loading ${second!.title}…`);
-  await expect.poll(() => built).toEqual([0, 1]);
+  expect(await received(page)).toEqual([['load', 0], ['play'], ['load', 1], ['play']]);
 });
 
-test('a player that falls silent after it has played is said so, and the next choice gets a new one', async ({
+test('a player that falls silent after it has played is said so, and plays the next choice once it answers', async ({
   page,
 }) => {
-  const built = builds(page);
   await openMusic(page);
   await start(page);
   await hook(page, 'quiet');
   await key(page, 'Next Track').click();
   await expect(status(page)).toHaveText(`Loading ${second!.title}…`);
   await expect(status(page)).toHaveText('No answer from the player.', { timeout: 10_000 });
+  await hook(page, 'quiet', false);
   await key(page, 'Next Track').click();
   await expect(status(page)).toHaveText(playing(2));
-  expect(built).toEqual([0, 2]);
-});
-
-test('a song that is not on the tape shows no number and no time', async ({ page }) => {
-  await openMusic(page);
-  await start(page);
-  await hook(page, 'report', {
-    videoData: { video_id: 'ZZZZZZZZZZZ' },
-    playerState: 1,
-    currentTime: 30,
-  });
-  await expect(status(page)).toHaveText('Playing something that is not on this tape.');
-  await expect(digits(page)).toHaveText('--:--');
-  // Nor does the window say that a song of the tape plays.
-  await expect(number(page)).toHaveText('[--]');
-  await expect(number(page)).toHaveAttribute('data-soft', '');
-  await expect(field(page, 'Artist')).toHaveValue('');
-  await expect(music(page).getByRole('combobox', { name: 'Track' })).toHaveValue('');
-  await expect(panes(page).last()).toHaveText('Track: --:-- m:s');
-  await expect(music(page).getByRole('timer')).toHaveText('Not on this tape');
 });

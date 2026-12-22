@@ -9,12 +9,23 @@ export {
   type WindowDefinition,
   type WindowModule,
 } from './shell/app.ts';
+// Taken from its own file: a music.config.ts that uses it is itself read by the music layer.
+// eslint-disable-next-line no-restricted-imports
+export { audioPlayer } from './music/audio.ts';
 export { copyButton } from './ui/copy.ts';
 export { el } from './ui/element.ts';
 export { createGauge } from './ui/gauge.ts';
 
 export type { AnswerSource, AssistantConfig, Fact, Reply, Turn } from './ai/index.ts';
-export type { MusicConfig, SiteConfig, StoryConfig, Track } from './config.ts';
+export type { SiteConfig, StoryConfig } from './config.ts';
 export type { Icon, IconName } from './icons/pixel.ts';
+export type {
+  MusicConfig,
+  MusicSource,
+  Player,
+  PlayerNews,
+  PlayerState,
+  Track,
+} from './music/index.ts';
 export type { Theme } from './shell/theme.ts';
 export type { Wallpaper } from './shell/wallpaper.ts';

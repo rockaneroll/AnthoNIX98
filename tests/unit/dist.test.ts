@@ -104,6 +104,37 @@ test('lint refuses innerHTML, and any way into the AI layer but its front door',
     expect(await inside(`${use}\n`), use).toEqual(['no-restricted-globals']);
 });
 
+test('lint keeps the music layer apart from the window, with one way in', async () => {
+  const rules = async (code: string, filePath: string) => {
+    const [result] = await new ESLint().lintText(code, { filePath });
+    return result?.messages.map((message) => message.ruleId);
+  };
+  const take = (from: string) => `import { a } from '${from}';\nexport const b = a;\n`;
+  const outside = 'src/apps/music/sample.ts';
+  expect(await rules(take('../../music/index.ts'), outside)).toEqual([]);
+  expect(await rules(take('./display.ts'), outside)).toEqual([]);
+  expect(await rules(take('../../music/deck.ts'), outside)).toEqual(['no-restricted-imports']);
+  expect(await rules(`await import('../../music/deck.ts');\n`, outside)).toEqual([
+    'no-restricted-syntax',
+  ]);
+  const inside = (code: string) => rules(code, 'src/music/sample.ts');
+  for (const from of ['./deck.ts', '../../site.config.ts', '../../music.config.ts'])
+    expect(await inside(take(from)), from).toEqual([]);
+  for (const from of ['../ui/element.ts', '../apps/music/index.ts', '../ai/index.ts', 'vite'])
+    expect(await inside(take(from)), from).toEqual(['no-restricted-imports']);
+  expect(await inside(`await import('./deck.ts');\n`)).toEqual(['no-restricted-syntax']);
+  for (const use of ['document.title', 'window.name', 'fetch("/a")'])
+    expect(await inside(`export const a = ${use};\n`), use).toEqual(['no-restricted-globals']);
+  expect(await rules(take('./src/music/index.ts'), 'music.config.ts')).toEqual([
+    'no-restricted-imports',
+  ]);
+  // The README's example of a music source passes as it is.
+  const readme = readFileSync('README.md', 'utf8');
+  const example = /### The music layer[\s\S]*?```ts\n([\s\S]*?)```/.exec(readme)?.[1];
+  expect(example).toContain('MusicSource');
+  expect(await rules(example ?? '', 'music.config.ts')).toEqual([]);
+});
+
 test('lint keeps your own files on the stable interface, and keys out of every setting', async () => {
   const rules = async (code: string, filePath: string) => {
     const [result] = await new ESLint().lintText(code, { filePath });
@@ -126,7 +157,7 @@ test('lint keeps your own files on the stable interface, and keys out of every s
   const example = /### The AI layer[\s\S]*?```ts\n([\s\S]*?)```/.exec(readme)?.[1];
   expect(example).toContain('AnswerSource');
   expect(await rules(example ?? '', 'ai.config.ts')).toEqual([]);
-  for (const file of ['site.config.ts', 'ai.config.ts'])
+  for (const file of ['site.config.ts', 'ai.config.ts', 'music.config.ts'])
     for (const field of [
       'apiKey',
       'token',

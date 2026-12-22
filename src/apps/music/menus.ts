@@ -1,6 +1,6 @@
-import { el } from '../ui/element.ts';
-import { createMenu, type Menu, type MenuEntry } from '../ui/menu.ts';
-import { setAttribute } from '../ui/update.ts';
+import { el } from '../../ui/element.ts';
+import { createMenu, type Menu, type MenuEntry } from '../../ui/menu.ts';
+import { setAttribute } from '../../ui/update.ts';
 
 export interface Heading {
   readonly label: string;

@@ -1,5 +1,5 @@
-import type { PlayerNews } from './player.ts';
 import { hear, tick } from './reports.ts';
+import type { PlayerNews, PlayerState } from './source.ts';
 import { lengthOf, position, shown } from './time.ts';
 import type { Said } from './words.ts';
 
@@ -16,16 +16,14 @@ export interface Deck {
   readonly cue: number;
   /** A player exists. */
   readonly loaded: boolean;
-  /** The song the player was built with: the round begins there. */
+  /** The song Play was pressed for: the round begins there. */
   readonly start: number;
   /** The song the player last named, or -1. */
   readonly inPlayer: number;
-  /** The player named a song that is not on the tape. */
-  readonly foreign: boolean;
   /** The song last reported playing, or -1. */
   readonly playing: number;
-  /** The last reported state, -1 after a new song or an error, undefined without a player. */
-  readonly state?: number;
+  /** The last reported state, "ready" after a new song or an error, undefined without a player. */
+  readonly state?: PlayerState;
   /** The player has said anything at all. */
   readonly heard: boolean;
   readonly time?: { readonly seconds: number; readonly at: number };
@@ -54,8 +52,16 @@ export interface Deck {
   readonly said: Said;
 }
 
-/** What the player said, with its song as a place on the tape. */
-export type DeckNews = Omit<PlayerNews, 'video'> & { readonly video?: number };
+/** What the player said, with the place of its song on the tape. */
+export type DeckNews = PlayerNews & { readonly song?: number };
+
+/** What the deck asks of the player. */
+export type Command =
+  | readonly ['play']
+  | readonly ['pause']
+  | readonly ['seek', number]
+  | readonly ['volume', number]
+  | readonly ['mute', boolean];
 
 /** The time played, the time left of the song, or the time left of the round. */
 export type TimeMode = 'elapsed' | 'remaining' | 'disc';
@@ -76,14 +82,12 @@ export type Input =
   | { readonly kind: 'news'; readonly news: DeckNews };
 
 export type Output =
-  /** Takes away any player and builds one that starts at this song. */
+  /** Starts a round with this song. */
   | { readonly kind: 'load'; readonly index: number }
   | { readonly kind: 'remove' }
   /** Starts the wait for quick presses to settle again. */
   | { readonly kind: 'settle' }
-  | { readonly kind: 'send'; readonly func: string; readonly args: readonly Arg[] };
-
-export type Arg = number | boolean;
+  | { readonly kind: 'send'; readonly command: Command };
 
 /** The deck while a step changes it. */
 export type Draft = { -readonly [K in keyof Deck]: Deck[K] };
@@ -92,10 +96,9 @@ const START_MS = 4000;
 /** How many sent volumes wait for the player to say them back; a player that never does forgets the oldest. */
 const SENT_KEPT = 20;
 const ANSWER_MS = 8000;
-/** What is known of a player that was just built or taken away: nothing, not even its volume or sound. */
+/** What is known of a player that was just given a song or taken away: nothing, not even its volume or sound. */
 const UNKNOWN = {
   inPlayer: -1,
-  foreign: false,
   playing: -1,
   heard: false,
   time: undefined,
@@ -112,7 +115,6 @@ export const startDeck = (count: number): Deck => ({
   loaded: false,
   start: 0,
   inPlayer: -1,
-  foreign: false,
   playing: -1,
   heard: false,
   lengths: new Map(),
@@ -127,11 +129,11 @@ const wrap = (deck: Deck, index: number) => (index + deck.count) % deck.count;
 export function step(deck: Deck, input: Input, now: number): { deck: Deck; out: Output[] } {
   const d: Draft = { ...deck };
   const out: Output[] = [];
-  const send = (func: string, ...args: Arg[]) => out.push({ kind: 'send', func, args });
+  const send = (...command: Command) => out.push({ kind: 'send', command });
 
   const load = (index: number) => {
     out.push({ kind: 'load', index });
-    Object.assign(d, UNKNOWN, { loaded: true, start: index, state: -1 });
+    Object.assign(d, UNKNOWN, { loaded: true, start: index, state: 'ready' });
     Object.assign(d, { startBy: now + START_MS, answerBy: now + ANSWER_MS });
     d.said = { kind: 'loading', index };
   };
@@ -142,7 +144,7 @@ export function step(deck: Deck, input: Input, now: number): { deck: Deck; out: 
     Object.assign(d, { startBy: undefined, answerBy: undefined });
   };
   const seek = (to: number) => {
-    send('seekTo', to, true);
+    send('seek', to);
     d.seek = { to, at: now };
   };
   /**
@@ -150,7 +152,7 @@ export function step(deck: Deck, input: Input, now: number): { deck: Deck; out: 
    * neither failed nor ended, nothing waits any more: whatever the player is doing with it goes on.
    */
   const choose = (index: number) => {
-    if (index === d.inPlayer && d.state !== 0 && !d.refused.has(index)) d.pending = undefined;
+    if (index === d.inPlayer && d.state !== 'ended' && !d.refused.has(index)) d.pending = undefined;
     else {
       d.pending = { target: index };
       out.push({ kind: 'settle' });
@@ -158,7 +160,13 @@ export function step(deck: Deck, input: Input, now: number): { deck: Deck; out: 
   };
   const move = (by: number) => {
     const at = position(d, now);
-    if (by < 0 && d.loaded && at !== undefined && at > 3 && (d.state === 1 || d.state === 2))
+    if (
+      by < 0 &&
+      d.loaded &&
+      at !== undefined &&
+      at > 3 &&
+      (d.state === 'playing' || d.state === 'paused')
+    )
       return seek(0);
     if (d.count < 2) return;
     if (!d.loaded) d.cue = wrap(d, d.cue + by);
@@ -170,13 +178,13 @@ export function step(deck: Deck, input: Input, now: number): { deck: Deck; out: 
       if (!d.count) break;
       if (d.pending) load(d.pending.target);
       else if (!d.loaded) load(d.cue);
-      else if (d.heard && [2, 5, -1, 0].includes(d.state ?? NaN)) {
-        send('playVideo');
+      else if (d.heard && d.state !== 'playing' && d.state !== 'loading') {
+        send('play');
         d.startBy = now + START_MS;
       }
       break;
     case 'pause':
-      if (d.loaded && d.heard) send('pauseVideo');
+      if (d.loaded && d.heard) send('pause');
       break;
     case 'stop':
       if (d.loaded) unload(shown(d), { kind: 'stopped' });
@@ -204,17 +212,17 @@ export function step(deck: Deck, input: Input, now: number): { deck: Deck; out: 
     case 'volume':
       d.wantVolume = input.value;
       if (d.loaded && d.heard) {
-        send('setVolume', input.value);
+        send('volume', input.value);
         d.sentVolumes = [...(d.sentVolumes ?? []), input.value].slice(-SENT_KEPT);
       }
       if (d.muted === true && input.value > 0) {
-        if (d.loaded && d.heard) send('unMute');
+        if (d.loaded && d.heard) send('mute', false);
         d.wantMuted = false;
       }
       break;
     case 'mute':
       if (d.loaded && d.heard && d.muted !== undefined) {
-        send(d.muted ? 'unMute' : 'mute');
+        send('mute', !d.muted);
         d.wantMuted = !d.muted;
       }
       break;

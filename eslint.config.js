@@ -1,14 +1,23 @@
 import tseslint from 'typescript-eslint';
 
-/** The rest of the site uses the AI layer through its front door only. */
-const AI_DOOR = {
-  regex: '(^|/)ai/(?!index\\.ts$)',
-  message: 'Use the AI layer through src/ai/index.ts.',
-};
-const DYNAMIC_AI = {
-  selector: 'ImportExpression[source.value=/(^|\\/)ai\\/(?!index\\.ts$)/]',
-  message: AI_DOOR.message,
-};
+/** The rest of the site uses the AI layer and the music layer through their front doors only. */
+const DOORS = [
+  { regex: '(^|/)ai/(?!index\\.ts$)', message: 'Use the AI layer through src/ai/index.ts.' },
+  {
+    regex: '(^|/)music/(?!index\\.ts$)',
+    message: 'Use the music layer through src/music/index.ts.',
+  },
+];
+const DYNAMIC_DOORS = [
+  {
+    selector: 'ImportExpression[source.value=/(^|\\/)ai\\/(?!index\\.ts$)/]',
+    message: DOORS[0].message,
+  },
+  {
+    selector: 'ImportExpression[source.value=/(^|\\/)music\\/(?!index\\.ts$)/]',
+    message: DOORS[1].message,
+  },
+];
 
 /** A path that lint can read, so that the borders above hold for import() too. */
 const PLAIN_IMPORT = {
@@ -30,7 +39,8 @@ const AI_ALONE = [
     message: "The AI layer takes only the archive's types: loading it is the page's work.",
   },
 ];
-const AI_OFFLINE = [
+/** What a layer needs to reach the page, the network or storage. */
+const OUTSIDE = [
   'document',
   'window',
   'self',
@@ -44,10 +54,22 @@ const AI_OFFLINE = [
   'localStorage',
   'sessionStorage',
   'indexedDB',
-].map((name) => ({
+];
+const AI_OFFLINE = OUTSIDE.map((name) => ({
   name,
   message:
     'The AI layer knows nothing of the page and opens no connection: an answer source does that.',
+}));
+
+/** The music layer reads its own files and the configuration, and nothing else. */
+const MUSIC_ALONE = {
+  regex: '^(?!(?:\\./[\\w-]+\\.ts|\\.\\./\\.\\./(?:site|music)\\.config\\.ts)$)',
+  message:
+    'The music layer knows nothing of the window: it reads only its own files and the configuration.',
+};
+const MUSIC_BLIND = OUTSIDE.map((name) => ({
+  name,
+  message: 'The music layer knows nothing of the page, and only a player fetches a song.',
 }));
 
 /** Words that name a secret wherever they are in a name: "secretValue", "authHeader", "tokenList". */
@@ -70,7 +92,7 @@ const DYNAMIC_SRC = {
   message: SRC_DOOR.message,
 };
 
-const CONFIGURATION = '{site,story,windows,ai}.config.ts';
+const CONFIGURATION = '{site,story,windows,ai,music}.config.ts';
 
 export default tseslint.config(
   { ignores: ['dist/', 'playwright-report/', 'test-results/'] },
@@ -80,8 +102,8 @@ export default tseslint.config(
     files: ['src/**/*.{ts,js,mjs}', 'windows/**/*.ts', CONFIGURATION],
     rules: {
       'no-console': 'error',
-      'no-restricted-imports': ['error', { patterns: [AI_DOOR] }],
-      'no-restricted-syntax': ['error', DYNAMIC_AI, PLAIN_IMPORT],
+      'no-restricted-imports': ['error', { patterns: DOORS }],
+      'no-restricted-syntax': ['error', ...DYNAMIC_DOORS, PLAIN_IMPORT],
       'no-restricted-properties': [
         'error',
         { property: 'innerHTML', message: 'Build elements and set textContent.' },
@@ -102,6 +124,17 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/music/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [MUSIC_ALONE] }],
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'ImportExpression', message: 'The music layer loads nothing while it runs.' },
+      ],
+      'no-restricted-globals': ['error', ...MUSIC_BLIND],
+    },
+  },
+  {
     // What a copy writes itself leans on the stable interface, so that updates do not break it.
     files: ['windows/**/*.ts', CONFIGURATION],
     rules: {
@@ -111,7 +144,7 @@ export default tseslint.config(
   },
   {
     // The fields of the story are names of files, so it is left out.
-    files: ['{site,windows,ai}.config.ts'],
+    files: ['{site,windows,ai,music}.config.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',

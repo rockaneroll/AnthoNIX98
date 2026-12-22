@@ -33,13 +33,14 @@ export const site: SiteConfig = {
   music: {
     title: 'Harbour Radio',
     tracks: [
-      { title: 'Harbour <b>Lights</b>', artist: 'The Buoys', youtube: 'AAAAAAAAAAA' },
-      { title: 'Low Water', artist: 'Tide Tables', youtube: 'BBBBBBBBBBB' },
-      { title: 'Fog Horn', artist: 'Signal Hill', youtube: 'CCCCCCCCCCC' },
+      { title: 'Harbour <b>Lights</b>', artist: 'The Buoys', file: 'harbour lights.wav' },
+      { title: 'Low Water', artist: 'Tide Tables', file: 'low-water.wav' },
+      { title: 'Fog Horn', artist: 'Signal Hill', file: 'fog-horn.wav' },
       {
         title: 'The Long Way Round the Breakwater at Low Water',
         artist: 'Kelp Forest Choir',
-        youtube: 'DDDDDDDDDDD',
+        source: 'the shelf',
+        song: 'breakwater',
       },
     ],
   },

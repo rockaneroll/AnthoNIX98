@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
 import {
-  funcs,
   hook,
   key,
   last,
@@ -9,18 +8,18 @@ import {
   openMusic,
   playing,
   received,
-  from,
+  report,
   slider,
-  songIn,
   start,
   status,
+  track,
 } from './music-helpers.ts';
 
 test('Volume shows what the player reports, and turns the sound on when raised', async ({
   page,
 }) => {
   // A player that ends up 5 below what it was asked.
-  await openMusic(page, { answer: (n) => n - 5 });
+  await openMusic(page, { lower: 5 });
   const volume = slider(page, 'Volume');
   await expect(volume).toHaveAttribute('aria-disabled', 'true');
   await start(page);
@@ -29,7 +28,7 @@ test('Volume shows what the player reports, and turns the sound on when raised',
   await expect(volume).toHaveAttribute('aria-valuetext', '80 percent');
   await volume.focus();
   await page.keyboard.press('ArrowDown');
-  await expect.poll(() => last(page)).toEqual({ func: 'setVolume', args: [75], types: ['number'] });
+  await expect.poll(() => last(page)).toEqual(['volume', 75]);
   await expect(volume).toHaveValue('70');
   await expect(volume).toHaveAttribute('aria-valuetext', '70 percent');
   await mute(page).click();
@@ -37,7 +36,12 @@ test('Volume shows what the player reports, and turns the sound on when raised',
   await expect(volume).toHaveAttribute('aria-valuetext', 'Muted, 70 percent');
   await volume.focus();
   await page.keyboard.press('ArrowUp');
-  await expect.poll(async () => (await funcs(page)).slice(-2)).toEqual(['setVolume', 'unMute']);
+  await expect
+    .poll(async () => (await received(page)).slice(-2))
+    .toEqual([
+      ['volume', 75],
+      ['mute', false],
+    ]);
   await expect(mute(page)).not.toBeChecked();
 });
 
@@ -51,19 +55,24 @@ test('Mute asks the player, and shows the sound off only once the player says so
   await start(page);
   await hook(page, 'quiet');
   await mute(page).click();
-  await expect.poll(() => funcs(page)).toEqual(['mute']);
+  await expect.poll(() => received(page)).toEqual([['mute', true]]);
   await page.waitForTimeout(300);
   // The box is checked by the player's word, never by the press.
   await expect(mute(page)).not.toBeChecked();
-  await hook(page, 'report', { muted: true });
+  await report(page, { muted: true }, 'volumechange');
   await expect(mute(page)).toBeChecked();
   await expect(mute(page)).toHaveAccessibleName('Mute');
   await mute(page).focus();
   await page.keyboard.press('Space');
-  await expect.poll(() => funcs(page)).toEqual(['mute', 'unMute']);
+  await expect
+    .poll(() => received(page))
+    .toEqual([
+      ['mute', true],
+      ['mute', false],
+    ]);
   await page.waitForTimeout(300);
   await expect(mute(page)).toBeChecked();
-  await hook(page, 'report', { muted: false });
+  await report(page, { muted: false }, 'volumechange');
   await expect(mute(page)).not.toBeChecked();
 });
 
@@ -76,18 +85,17 @@ test('the next song gets the volume and the sound the visitor chose, and both st
   await page.keyboard.press('ArrowDown');
   await mute(page).click();
   await expect(mute(page)).toBeChecked();
-  await key(page, 'Next Track').click();
-  await expect.poll(() => songIn(page)).toBe(1);
-  await expect(status(page)).toHaveText(playing(1));
-  await expect(mute(page)).toBeChecked();
-  await expect(slider(page, 'Volume')).toHaveAttribute('aria-valuetext', 'Muted, 75 percent');
-  await expect
-    .poll(async () => (await received(page)).slice(2))
-    .toEqual([
-      { func: 'loadVideoById', args: from(1), types: ['string', 'number'] },
-      { func: 'setVolume', args: [75], types: ['number'] },
-      { func: 'mute', args: [], types: [] },
-    ]);
+  // The same player, and then the one of another source, which knows nothing of the visitor.
+  for (const index of [1, 3]) {
+    await track(page).selectOption(String(index));
+    await expect(status(page)).toHaveText(playing(index));
+    await expect(mute(page)).toBeChecked();
+    await expect(slider(page, 'Volume')).toHaveAttribute('aria-valuetext', 'Muted, 75 percent');
+    const after = (await received(page)).slice(-6);
+    expect(after).toContainEqual(['load', index]);
+    expect(after).toContainEqual(['volume', 75]);
+    expect(after).toContainEqual(['mute', true]);
+  }
 });
 
 test('a player that starts without sound says how to turn it on', async ({ page }) => {
@@ -96,22 +104,14 @@ test('a player that starts without sound says how to turn it on', async ({ page 
   await expect(status(page)).toHaveText('The sound is off. Uncheck Mute to turn it on.');
   await expect(mute(page)).toBeChecked();
   await mute(page).click();
-  await expect.poll(() => funcs(page)).toEqual(['playVideo', 'unMute']);
+  await expect.poll(() => received(page)).toEqual([['load', 0], ['play'], ['mute', false]]);
   await expect(status(page)).toHaveText(playing(0));
 });
 
 test('where the device sets the loudness itself there is no Volume, and Mute stays', async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    const { get } = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume') ?? {};
-    Object.defineProperty(HTMLMediaElement.prototype, 'volume', {
-      configurable: true,
-      get,
-      set() {},
-    });
-  });
-  await openMusic(page);
+  await openMusic(page, { fixed: true });
   await expect(music(page).getByRole('slider', { name: 'Volume' })).toHaveCount(0);
   await expect(mute(page)).toBeVisible();
   await start(page);

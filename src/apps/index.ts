@@ -54,7 +54,7 @@ export const builtIn = {
     // A phone on its side is too short for the window, but wide enough, filled, for the keys and the fields side by side.
     opensFilled: ({ width, height }) =>
       touch && width >= SIDE_BY_SIDE.width && height < SIDE_BY_SIDE.height,
-    load: () => import('./music.ts'),
+    load: () => import('./music/index.ts'),
   }),
   story: defineWindow({
     id: 'story',

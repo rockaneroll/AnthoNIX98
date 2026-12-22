@@ -75,6 +75,8 @@
   padding: var(--space-3);
   overflow: auto;
   overscroll-behavior: contain;
+  /* Nothing in a window comes to lie over its size grip. */
+  isolation: isolate;
 }
 
 /* Where it takes the pointer: on touch it reaches past the corner of the window, so a finger finds it. */
