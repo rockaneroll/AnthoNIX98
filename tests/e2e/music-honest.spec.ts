@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { standIn } from '../support/player.ts';
 import {
   digits,
   hook,
@@ -8,9 +7,8 @@ import {
   mute,
   openMusic,
   panes,
-  players,
   playing,
-  received,
+  sent,
   slider,
   standInFrame,
   start,
@@ -20,9 +18,6 @@ import {
 } from './music-helpers.ts';
 
 const [first, second, , fourth] = tracks;
-const path = (index: number) => `/embed/${tracks[index]!.youtube}`;
-const sent = async (page: Page, name: string) =>
-  (await received(page)).filter(({ func }) => func === name).map(({ args }) => args);
 
 /** Plays the first song, pauses it, and has the player report 1:23 of 4:51. */
 async function stillAt83(page: Page) {
@@ -32,15 +27,10 @@ async function stillAt83(page: Page) {
   await hook(page, 'tick', 83, 291);
 }
 
-test('a new player, Stop and the end of the tape keep nothing of the volume and sound before', async ({
+test('a player that says nothing of the next song, Stop and the end of the tape keep nothing of the volume and sound before', async ({
   page,
 }) => {
   await openMusic(page);
-  // The second song's player never says a word.
-  await page.route(
-    (url) => url.pathname === path(1),
-    (route) => route.fulfill({ contentType: 'text/html', body: standIn({ silent: true }) }),
-  );
   await start(page);
   await mute(page).click();
   await expect(mute(page)).toBeChecked();
@@ -50,14 +40,15 @@ test('a new player, Stop and the end of the tape keep nothing of the volume and 
     await expect(slider(page, 'Volume'), when).toHaveAttribute('aria-disabled', 'true');
     await expect(slider(page, 'Volume'), when).toHaveAttribute('aria-valuetext', 'Not known yet');
   };
+  await hook(page, 'quiet');
   await key(page, 'Next Track').click();
-  await expect.poll(() => players(page)).toEqual([path(1)]);
   await expect(status(page)).toHaveText(`Loading ${second!.title}…`);
-  await unknown('a new player');
+  await unknown('the next song');
   await mute(page).focus();
   await page.keyboard.press('Space');
   await page.waitForTimeout(300);
-  expect(await received(page)).toEqual([]);
+  expect(await sent(page, 'mute')).toHaveLength(1);
+  expect(await sent(page, 'unMute')).toEqual([]);
   await expect(mute(page)).not.toBeChecked();
   await key(page, 'Stop').click();
   await expect(status(page)).toHaveText('Stopped');

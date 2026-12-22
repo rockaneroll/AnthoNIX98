@@ -1,5 +1,5 @@
 import { site } from '../../site.config.ts';
-import { createEngine } from '../music/connection.ts';
+import { createEngine, SETTLE_MS } from '../music/connection.ts';
 import {
   startDeck,
   step,
@@ -12,7 +12,6 @@ import { createDisplay, MODE_NAMES } from '../music/display.ts';
 import { createFields } from '../music/fields.ts';
 import { createMenuBar, type Heading } from '../music/menus.ts';
 import { createPanes } from '../music/panes.ts';
-import { embedUrl } from '../music/player.ts';
 import { createKeys, createLoudness } from '../music/transport.ts';
 import { sentence } from '../music/words.ts';
 import type { WindowModule } from '../shell/app.ts';
@@ -21,11 +20,10 @@ import type { MenuEntry } from '../ui/menu.ts';
 import { setAttribute, setText } from '../ui/update.ts';
 
 const TICK_MS = 250;
-const SETTLE_MS = 300;
 
 /** The only place the window says where the songs play, and only once the visitor asks. */
 const CREDIT =
-  'The songs belong to their owners. They play in YouTube’s player, hidden in this window, which loads only when you press Play.';
+  'The songs belong to their owners. They play in YouTube’s player, hidden in this window, which loads when the window opens and plays only when you press Play.';
 
 /** Some devices set the loudness themselves and ignore a page that tries. Nothing is loaded to find out. */
 function fixedLoudness(): boolean {
@@ -71,8 +69,8 @@ function headings(deck: () => Deck, run: (input: Input) => void, actions: Action
 }
 
 /**
- * The CD player of 1998 for the songs in site.config.ts. The sound comes from a player that is built only when the
- * visitor presses Play, and the window shows only what that player reports. Nothing here moves with the sound.
+ * The CD player of 1998 for the songs in site.config.ts. The sound comes from a player that is silent until the visitor
+ * presses Play, and the window shows only what that player reports. Nothing here moves with the sound.
  */
 export const mount: WindowModule['mount'] = (body, { signal, close }) => {
   const { tracks, title } = site.music;
@@ -83,8 +81,10 @@ export const mount: WindowModule['mount'] = (body, { signal, close }) => {
 
   const run = (input: Input) => {
     const result = step(deck, input, performance.now());
+    const chosen = !result.deck.loaded && result.deck.cue !== deck.cue;
     deck = result.deck;
     result.out.forEach(carry);
+    if (chosen) engine.cue(deck.cue);
     paint();
   };
   const engine = createEngine(ids, signal, ({ video, ...news }) =>
@@ -139,10 +139,10 @@ export const mount: WindowModule['mount'] = (body, { signal, close }) => {
 
   function carry(output: Output) {
     if (output.kind === 'load') {
-      engine.build(embedUrl(tracks, output.index, location.origin));
+      engine.play(output.index);
       ticking ??= setInterval(() => run({ kind: 'tick' }), TICK_MS);
     } else if (output.kind === 'remove') {
-      engine.remove();
+      engine.prepare(deck.cue);
       clearInterval(ticking);
       ticking = undefined;
     } else if (output.kind === 'settle') {
@@ -187,6 +187,7 @@ export const mount: WindowModule['mount'] = (body, { signal, close }) => {
       engine.element,
     ),
   );
+  engine.prepare(deck.cue);
   paint();
   if (body.parentElement?.contains(document.activeElement)) keys.play.focus();
 };

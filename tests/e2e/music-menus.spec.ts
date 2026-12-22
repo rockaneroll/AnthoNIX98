@@ -140,7 +140,7 @@ test('Volume Control gives the slider the keyboard, About opens Info, and Exit c
   await start(page);
   await choose(page, 'Disc', 'Exit');
   await expect(music(page)).toHaveCount(0);
-  await expect.poll(() => players(page).length).toBe(0);
+  await expect.poll(() => players(page)).toBe(0);
 });
 
 test('where the device sets the loudness itself, Volume Control goes to Mute', async ({ page }) => {

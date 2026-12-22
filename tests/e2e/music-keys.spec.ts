@@ -2,15 +2,18 @@ import { expect, test, type Page } from '@playwright/test';
 import { box, control } from './helpers.ts';
 import { lightness, pixels } from './pictures.ts';
 import {
+  builds,
+  from,
   funcs,
   hook,
   key,
   music,
   openMusic,
-  players,
   playing,
   resize,
+  sent,
   shows,
+  songIn,
   start,
   status,
   track,
@@ -18,7 +21,6 @@ import {
 } from './music-helpers.ts';
 
 const [, second, , fourth] = tracks;
-const path = (index: number) => `/embed/${tracks[index]!.youtube}`;
 const focused = (page: Page) => page.locator(':focus');
 
 test('Tab goes through the deck in the order it is read, and shows where it is', async ({
@@ -55,33 +57,34 @@ test('Tab goes through the deck in the order it is read, and shows where it is',
   }
 });
 
-test('a Track choice cues the song while stopped, and quick choices while playing add up to one load', async ({
+test('a Track choice gets the song ready while stopped, and quick choices while playing add up to one load', async ({
   page,
 }) => {
-  const built: string[] = [];
-  page.on('request', (request) => {
-    if (request.url().includes('/embed/')) built.push(new URL(request.url()).pathname);
-  });
+  const built = builds(page);
   await openMusic(page);
   await track(page).selectOption('2');
   await shows(page, 2, false);
   await page.waitForTimeout(500);
-  expect(players(page)).toEqual([]);
+  await expect.poll(() => songIn(page)).toBe(2);
+  expect(built).toEqual([0, 2]);
+  expect(await funcs(page)).toEqual([]);
   await expect(status(page)).toHaveText('Ready');
   await key(page, 'Play').click();
   await expect(status(page)).toHaveText(playing(2));
   // As arrow keys on a closed list do on some systems: a change at every step.
   for (const index of ['3', '0', '1']) await track(page).selectOption(index);
   await shows(page, 1, false);
-  await expect.poll(() => players(page)).toEqual([path(1)]);
+  await expect.poll(() => songIn(page)).toBe(1);
   await expect(status(page)).toHaveText(playing(1));
   await page.waitForTimeout(500);
-  expect(built).toEqual([path(2), path(1)]);
+  const asked = ['playVideo', 'loadVideoById'];
+  expect(await funcs(page)).toEqual(asked);
+  expect(await sent(page, 'loadVideoById')).toEqual([from(1)]);
   // Away and back to the song that plays before the choice settles: nothing loads, nothing is asked.
   for (const index of ['3', '1']) await track(page).selectOption(index);
   await page.waitForTimeout(600);
-  expect(built).toEqual([path(2), path(1)]);
-  expect(await funcs(page)).toEqual([]);
+  expect(await funcs(page)).toEqual(asked);
+  expect(built).toEqual([0, 2]);
   await shows(page, 1, true);
 });
 
@@ -110,7 +113,7 @@ test('Info is the only place that says where the songs play', async ({ page }) =
   await expect(info).toHaveAttribute('aria-expanded', 'true');
   await expect(panel).toBeVisible();
   await expect(panel).toContainText('YouTube’s player, hidden in this window');
-  await expect(panel).toContainText('loads only when you press Play.');
+  await expect(panel).toContainText('plays only when you press Play.');
   await expect(info).toBeFocused();
   const outside = await music(page).evaluate((node) => {
     const copy = node.cloneNode(true) as HTMLElement;
@@ -183,10 +186,7 @@ test('the keys sit beside the readout, or under it on a phone, and the fields ta
 });
 
 test('a Track choice loads 300 ms after the last choice, not the first', async ({ page }) => {
-  const built: string[] = [];
-  page.on('request', (request) => {
-    if (request.url().includes('/embed/')) built.push(new URL(request.url()).pathname);
-  });
+  const built = builds(page);
   await openMusic(page);
   await start(page);
   // Spread over more than 300 ms, each one before the last has settled.
@@ -194,9 +194,10 @@ test('a Track choice loads 300 ms after the last choice, not the first', async (
     await track(page).selectOption(index);
     await page.waitForTimeout(150);
   }
-  await expect.poll(() => players(page)).toEqual([path(3)]);
+  await expect.poll(() => songIn(page)).toBe(3);
   await page.waitForTimeout(500);
-  expect(built).toEqual([path(0), path(3)]);
+  expect(await sent(page, 'loadVideoById')).toEqual([from(3)]);
+  expect(built).toEqual([0]);
 });
 
 test('a long song title in the Track list stops short of the song’s number', async ({ page }) => {

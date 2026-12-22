@@ -1,6 +1,9 @@
-import type { MusicConfig, Track } from '../config.ts';
+import type { MusicConfig } from '../config.ts';
 
-/** YouTube's own player, on the address that sets no cookies until a video plays. */
+/**
+ * YouTube's own player, on the address that sets no cookies until a video plays. Tried song by song on 2026-12-22, in
+ * Chrome on a Mac and Safari on an iPhone simulator: every song plays from here, with no error 150 and no bot check.
+ */
 export const PLAYER_ORIGIN = 'https://www.youtube-nocookie.com';
 
 const VIDEO = /^[\w-]{11}$/;
@@ -20,29 +23,27 @@ export function checkMusic({ title, tracks }: MusicConfig): void {
 }
 
 /**
- * Plays one song, then the ones after it, then the ones before it. YouTube's own controls and full screen are off: the
- * window has its own keys.
+ * The player with one song in it, silent until it is told to play. YouTube's own controls and full screen are off: the
+ * window has its own keys. There is no `autoplay`: with it, Safari kept every song silent (2026-12-22), because a press
+ * does not reach a page that is still loading.
  */
-export function embedUrl(tracks: readonly Track[], index: number, origin: string): string {
-  const ids = tracks.map(({ youtube }) => youtube);
-  const rest = [...ids.slice(index + 1), ...ids.slice(0, index)];
-  const url = new URL(`/embed/${ids[index] ?? ''}`, PLAYER_ORIGIN);
-  const settings: Record<string, string> = {
-    autoplay: '1',
+export function embedUrl(video: string, origin: string): string {
+  const url = new URL(`/embed/${video}`, PLAYER_ORIGIN);
+  url.search = new URLSearchParams({
     playsinline: '1',
     rel: '0',
     enablejsapi: '1',
     controls: '0',
     fs: '0',
     origin,
-  };
-  if (rest.length) settings.playlist = rest.join(',');
-  url.search = new URLSearchParams(settings).toString();
+  }).toString();
   return url.href;
 }
 
+export type CommandArg = number | boolean | string;
+
 /** A command for the player. Numbers and true or false stay what they are. */
-export const commandText = (func: string, args: readonly (number | boolean | string)[]) =>
+export const commandText = (func: string, args: readonly CommandArg[]) =>
   JSON.stringify({ event: 'command', func, args, id: 'music', channel: 'widget' });
 
 export interface PlayerNews {
@@ -63,6 +64,14 @@ export interface PlayerNews {
   readonly muted?: boolean;
   readonly error?: number;
 }
+
+/** The part of a report that is about the player, whatever song is in it. */
+export const aboutPlayer = ({ ready, volume, muted, error }: PlayerNews): PlayerNews => ({
+  ready,
+  volume,
+  muted,
+  error,
+});
 
 const STATES = new Set([-1, 0, 1, 2, 3, 5]);
 const finite = (value: unknown): value is number =>
