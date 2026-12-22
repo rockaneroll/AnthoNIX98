@@ -88,12 +88,9 @@ export async function choose(page: Page, menu: string, item: string) {
   await music(page).getByRole('menu', { name: menu }).getByText(item, { exact: true }).click();
 }
 
-/** Every player frame on the page, as the paths they were built with. */
+/** How many players are on the page. */
 export const players = (page: Page) =>
-  page
-    .frames()
-    .filter((f) => f.url().startsWith(PLAYER))
-    .map((f) => new URL(f.url()).pathname);
+  page.frames().filter((f) => f.url().startsWith(PLAYER)).length;
 export const playerFrame = (page: Page) => page.frames().find((f) => f.url().startsWith(PLAYER));
 
 /** The stand-in in the window now, once it has loaded. */
@@ -112,18 +109,65 @@ export async function hook(page: Page, name: string, ...args: unknown[]) {
   );
 }
 
+type StandIn = Window & { song: string; received: Received[] };
+
+/** The song in the one player of the window, by its place on the tape. */
+export async function songIn(page: Page): Promise<number | string> {
+  if (players(page) !== 1) return `${players(page)} players`;
+  // A frame taken away while it is asked has no answer.
+  const song = await playerFrame(page)!
+    .evaluate(() => (window as unknown as StandIn).song)
+    .catch(() => 'gone');
+  return tracks.findIndex(({ youtube }) => youtube === song);
+}
+
 /** The commands the stand-in in the window now has received, apart from the requests for reports. */
 export async function received(page: Page): Promise<Received[]> {
   const player = await standInFrame(page);
-  const all = await player.evaluate(() => (window as unknown as { received: Received[] }).received);
+  const all = await player.evaluate(() => (window as unknown as StandIn).received);
   return all.filter(({ func }) => func !== 'addEventListener');
 }
 export const funcs = async (page: Page) => (await received(page)).map(({ func }) => func);
 export const last = async (page: Page) => (await received(page)).at(-1);
+/** The arguments of every command of this name, in order. */
+export const sent = async (page: Page, name: string) =>
+  (await received(page)).filter(({ func }) => func === name).map(({ args }) => args);
+/** What the player gets for a song by its place on the tape: the song from its beginning. */
+export const from = (index: number) => [tracks[index]!.youtube, 0];
 
-/** Chooses a song in the Track list while stopped, presses Play, and waits until the player says it plays. */
+/** Every player the page builds, by the place of its song on the tape. */
+export function builds(page: Page) {
+  const built: number[] = [];
+  page.on('request', (request) => {
+    const { origin, pathname } = new URL(request.url());
+    if (origin === PLAYER)
+      built.push(tracks.findIndex(({ youtube }) => pathname === `/embed/${youtube}`));
+  });
+  return built;
+}
+
+/**
+ * Chooses a song in the Track list while stopped, presses Play, and waits until the player says it plays. What a test
+ * reads as received counts from there.
+ */
 export async function start(page: Page, index = 0) {
   await track(page).selectOption(String(index));
   await key(page, 'Play').click();
   await expect(status(page)).toHaveText(playing(index));
+  await playerFrame(page)!.evaluate(() => {
+    (window as unknown as StandIn).received = [];
+  });
+}
+
+/** Every sentence the status line says from now on. */
+export async function listen(page: Page) {
+  await status(page).evaluate((line) => {
+    const said: string[] = [];
+    Object.assign(window, { said });
+    new MutationObserver(() => {
+      const words = line.textContent ?? '';
+      if (said.at(-1) !== words) said.push(words);
+    }).observe(line, { childList: true, characterData: true, subtree: true });
+  });
+  return () => page.evaluate(() => (window as unknown as { said: string[] }).said);
 }

@@ -5,8 +5,8 @@ import * as player from '../../src/music/player.ts';
 import { spokenTime, timeText } from '../../src/music/time.ts';
 import { sentence, type Said } from '../../src/music/words.ts';
 
-const { checkMusic, commandText, embedUrl, isPlayerMessage, PLAYER_ORIGIN, readPlayerMessage } =
-  player;
+const { aboutPlayer, checkMusic, commandText, embedUrl } = player;
+const { isPlayerMessage, PLAYER_ORIGIN, readPlayerMessage } = player;
 
 const tracks = [
   { title: 'One', artist: 'A', youtube: 'AAAAAAAAAAA' },
@@ -14,26 +14,29 @@ const tracks = [
   { title: 'Three', artist: 'C', youtube: 'CCCCCCCCCCC' },
 ];
 
-test('the player is YouTube’s own, without cookies, and plays the rest of the tape after the song pressed', () => {
-  const url = new URL(embedUrl(tracks, 1, 'https://you.example'));
+test('the player is YouTube’s own, without cookies, with one song in it that waits to be played', () => {
+  const url = new URL(embedUrl('BBBBBBBBBBB', 'https://you.example'));
   expect(url.origin).toBe(PLAYER_ORIGIN);
   expect(PLAYER_ORIGIN).toBe('https://www.youtube-nocookie.com');
   expect(url.pathname).toBe('/embed/BBBBBBBBBBB');
+  // No playlist, with which it starts at the wrong song, and no autoplay, with which Safari stays silent.
   expect(Object.fromEntries(url.searchParams)).toEqual({
-    autoplay: '1',
     playsinline: '1',
     rel: '0',
     enablejsapi: '1',
     controls: '0',
     fs: '0',
     origin: 'https://you.example',
-    playlist: 'CCCCCCCCCCC,AAAAAAAAAAA',
   });
-  expect(
-    new URL(embedUrl(tracks.slice(0, 1), 0, 'https://you.example')).searchParams.has('playlist'),
-  ).toBe(false);
   // There is no way out to YouTube any more.
   expect('watchUrl' in player).toBe(false);
+});
+
+test('of a report about the song before, only what is about the player itself is kept', () => {
+  const about = { ready: true as const, volume: 80, muted: false, error: 150 };
+  const song = { video: 'AAAAAAAAAAA', foreign: true as const, state: 1, time: 83, length: 291 };
+  expect(aboutPlayer({ ...about, ...song })).toEqual(about);
+  expect(aboutPlayer(song)).toEqual({});
 });
 
 test('only what the player says about a known song is believed', () => {
@@ -123,6 +126,9 @@ test('a command keeps its numbers and true or false as they are', () => {
     channel: 'widget',
   });
   expect(JSON.parse(commandText('playVideo', []))).toMatchObject({ func: 'playVideo', args: [] });
+  expect(JSON.parse(commandText('loadVideoById', ['AAAAAAAAAAA', 0]))).toMatchObject({
+    args: ['AAAAAAAAAAA', 0],
+  });
 });
 
 test('a tape with a wrong address or a song twice says what is wrong', () => {

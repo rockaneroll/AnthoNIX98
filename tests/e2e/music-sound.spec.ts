@@ -7,13 +7,13 @@ import {
   music,
   mute,
   openMusic,
-  players,
   playing,
   received,
+  from,
   slider,
+  songIn,
   start,
   status,
-  tracks,
 } from './music-helpers.ts';
 
 test('Volume shows what the player reports, and turns the sound on when raised', async ({
@@ -67,7 +67,9 @@ test('Mute asks the player, and shows the sound off only once the player says so
   await expect(mute(page)).not.toBeChecked();
 });
 
-test('a new player gets the volume and the sound the visitor chose', async ({ page }) => {
+test('the next song gets the volume and the sound the visitor chose, and both stay known', async ({
+  page,
+}) => {
   await openMusic(page);
   await start(page);
   await slider(page, 'Volume').focus();
@@ -75,11 +77,14 @@ test('a new player gets the volume and the sound the visitor chose', async ({ pa
   await mute(page).click();
   await expect(mute(page)).toBeChecked();
   await key(page, 'Next Track').click();
-  await expect.poll(() => players(page)).toEqual([`/embed/${tracks[1]!.youtube}`]);
+  await expect.poll(() => songIn(page)).toBe(1);
   await expect(status(page)).toHaveText(playing(1));
+  await expect(mute(page)).toBeChecked();
+  await expect(slider(page, 'Volume')).toHaveAttribute('aria-valuetext', 'Muted, 75 percent');
   await expect
-    .poll(() => received(page))
+    .poll(async () => (await received(page)).slice(2))
     .toEqual([
+      { func: 'loadVideoById', args: from(1), types: ['string', 'number'] },
       { func: 'setVolume', args: [75], types: ['number'] },
       { func: 'mute', args: [], types: [] },
     ]);
@@ -91,7 +96,7 @@ test('a player that starts without sound says how to turn it on', async ({ page 
   await expect(status(page)).toHaveText('The sound is off. Uncheck Mute to turn it on.');
   await expect(mute(page)).toBeChecked();
   await mute(page).click();
-  await expect.poll(() => funcs(page)).toEqual(['unMute']);
+  await expect.poll(() => funcs(page)).toEqual(['playVideo', 'unMute']);
   await expect(status(page)).toHaveText(playing(0));
 });
 

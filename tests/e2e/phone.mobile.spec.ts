@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { box, control, frame, openSampler, shortcut, task } from './helpers.ts';
-import { music, openMusic, players } from './music-helpers.ts';
+import { funcs, music, openMusic } from './music-helpers.ts';
 
 type Point = { x: number; y: number };
 
@@ -159,7 +159,7 @@ test('two taps that fill the screen with a window press nothing that comes under
       `${lower}`,
     ).toEqual([]);
   }
-  expect(players(page)).toEqual([]);
+  expect(await funcs(page)).toEqual([]);
   await expect(page.getByRole('menu')).toHaveCount(0);
 });
 
