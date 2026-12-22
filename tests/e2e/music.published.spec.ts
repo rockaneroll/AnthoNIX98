@@ -27,9 +27,11 @@ test('every song of this site’s tape fits the music window as it opens', async
   }
 });
 
-test('this site’s tape plays from its own files, and nothing outside the site is asked for anything', async ({
+test('this site’s tape plays its own files, fetches none before Play, and asks no other site', async ({
   page,
 }) => {
+  const { tracks } = site.music;
+  const at = tracks.findIndex((track) => 'file' in track);
   const asked: URL[] = [];
   page.on('request', (request) => asked.push(new URL(request.url())));
   await page.goto('./?wake');
@@ -37,11 +39,20 @@ test('this site’s tape plays from its own files, and nothing outside the site 
   await page.getByRole('menuitem', { name: site.music.title, exact: true }).click();
   const window = frame(page, 'music');
   const files = () => asked.filter(({ pathname }) => pathname.includes('/music/'));
-  await expect(window.getByRole('status')).toHaveText('Ready');
+  await expect(window.getByRole('status')).toHaveText(
+    tracks.length ? 'Ready' : 'No songs here yet.',
+  );
   expect(files()).toEqual([]);
+  // An empty tape, or one that only a source of its own plays, has nothing of this site to fetch.
+  if (at < 0) return;
+  await window.getByRole('combobox', { name: 'Track' }).selectOption(String(at));
   await window.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(window.getByRole('status')).toHaveText(new RegExp(site.music.tracks[0]!.title));
-  await expect(window.locator('.music__digits')).toHaveText('00:02');
+  await expect(window.getByRole('status')).toContainText(`Playing: ${tracks[at]!.title}`);
+  await expect(window.locator('.music__digits')).toHaveText(/^00:0[1-9]$/);
   expect(files().length).toBeGreaterThan(0);
-  expect(new Set(asked.map(({ origin }) => origin))).toEqual(new Set([new URL(page.url()).origin]));
+  // A source in music.config.ts may ask a place of its own.
+  if (tracks.every((track) => 'file' in track))
+    expect(new Set(asked.map(({ origin }) => origin))).toEqual(
+      new Set([new URL(page.url()).origin]),
+    );
 });

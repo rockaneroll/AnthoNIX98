@@ -9,7 +9,7 @@ import { sentence, type Said } from '../../src/music/words.ts';
 
 const tracks: readonly Track[] = [
   { title: 'One', artist: 'A', file: 'one.mp3' },
-  { title: 'Two', artist: 'B', file: 'the second one.ogg' },
+  { title: 'Two', artist: 'B', file: 'this & that, 100% + ñandú.ogg' },
   { title: 'Three', artist: 'C', source: 'Radio', song: '33' },
 ];
 const source = (name: string): MusicSource => ({
@@ -34,6 +34,8 @@ test('a tape with a wrong address or a song twice says what is wrong', () => {
     'a\\b.mp3',
     '.mp3',
     'song',
+    'side#2.mp3',
+    'who?.mp3',
   ])
     expect(() => check({ ...named, file }), file).toThrow('is not the name of a file');
   for (const song of [named, { ...named, file: '' }])
@@ -60,7 +62,7 @@ test('each song goes to the player of its source, and a file to the browser’s 
   const files = source('this site');
   expect(place(tracks, files, [source('Other'), radio])).toEqual([
     { source: files, song: 'one.mp3' },
-    { source: files, song: 'the second one.ogg' },
+    { source: files, song: 'this & that, 100% + ñandú.ogg' },
     { source: radio, song: '33' },
   ]);
 });

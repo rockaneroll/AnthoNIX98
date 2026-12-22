@@ -74,6 +74,8 @@
   --grip-size: 14px;
   /* How far past the window's corner the grip takes a press. */
   --grip-reach: 0px;
+  /* In a window lower than this the whole player scrolls, so that its deck keeps room. */
+  --deck-room: 200px;
 }
 
 @media (width < 640px), (pointer: coarse) {

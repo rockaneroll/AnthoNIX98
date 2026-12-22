@@ -39,7 +39,8 @@ const AI_ALONE = [
     message: "The AI layer takes only the archive's types: loading it is the page's work.",
   },
 ];
-const AI_OFFLINE = [
+/** What a layer needs to reach the page, the network or storage. */
+const OUTSIDE = [
   'document',
   'window',
   'self',
@@ -53,7 +54,8 @@ const AI_OFFLINE = [
   'localStorage',
   'sessionStorage',
   'indexedDB',
-].map((name) => ({
+];
+const AI_OFFLINE = OUTSIDE.map((name) => ({
   name,
   message:
     'The AI layer knows nothing of the page and opens no connection: an answer source does that.',
@@ -65,7 +67,7 @@ const MUSIC_ALONE = {
   message:
     'The music layer knows nothing of the window: it reads only its own files and the configuration.',
 };
-const MUSIC_BLIND = ['document', 'window', 'self', 'globalThis', 'fetch'].map((name) => ({
+const MUSIC_BLIND = OUTSIDE.map((name) => ({
   name,
   message: 'The music layer knows nothing of the page, and only a player fetches a song.',
 }));

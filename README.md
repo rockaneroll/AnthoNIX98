@@ -266,7 +266,7 @@ npm run dev
 
 **Is this made by Microsoft?** No. It is an independent tribute and is not connected with Microsoft. It contains none of their icons, sounds or code.
 
-**Does anyone learn what a visitor plays?** No. The songs are files of your site, and nothing is fetched until the visitor presses Play. A source you add in `music.config.ts` is another matter: then the place it points at sees the visit.
+**Does anyone learn what a visitor plays?** Only the host of your site, which serves the song like any other file of the page. Nothing is fetched until the visitor presses Play, and no other site is asked. A source you add in `music.config.ts` is another matter: then the place it points at sees the visit.
 
 **Can it speak my language?** Everything in the configuration files can, and so can the assistant. The desktop's own labels, such as Start and Close, are in English.
 

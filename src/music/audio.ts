@@ -9,7 +9,7 @@ const WHY: Readonly<Record<number, string>> = {
 
 const CHANGES = [
   ...['play', 'waiting', 'playing', 'pause', 'ended', 'timeupdate'],
-  ...['durationchange', 'volumechange'],
+  'durationchange',
 ];
 
 /** Closer to the end than this, a song that is paused would be over. */
@@ -28,7 +28,7 @@ export const audioPlayer =
     const life = new AbortController();
     /** It was heard, or asked to pause: from then on silence is a pause, and not a song that has not started. */
     let begun = false;
-    /** The loudness is said once, and after that when it changes, so that each word of it answers a request. */
+    /** The loudness is said once of each song, and when it changes, so that each word of it answers a request. */
     let said = false;
 
     const state = (): PlayerState => {
@@ -38,28 +38,32 @@ export const audioPlayer =
       begun = true;
       return 'playing';
     };
+    const loudness = () => {
+      said = true;
+      return { volume: Math.round(audio.volume * 100), muted: audio.muted };
+    };
     const report = (event?: Event) => {
       // At the end of a song the browser first tells the time and a pause that nobody asked for.
       if (audio.error || (audio.ended && event?.type !== 'ended')) return;
       // Somebody pressed a media key, or the phone rang.
       if (event?.type === 'pause') begun = true;
       const { duration } = audio;
-      const loudness = { volume: Math.round(audio.volume * 100), muted: audio.muted };
       hear({
         state: state(),
         time: audio.currentTime,
         ...(duration > 0 && Number.isFinite(duration) && { length: duration }),
-        ...((!said || event?.type === 'volumechange') && loudness),
+        ...(!said && loudness()),
       });
-      said = true;
     };
     for (const type of CHANGES) audio.addEventListener(type, report, { signal: life.signal });
+    // Also of a song that is over or cannot play: the next one is as loud.
+    audio.addEventListener('volumechange', () => hear(loudness()), { signal: life.signal });
     const fail = () => audio.error && hear({ error: WHY[audio.error.code] ?? '' });
     audio.addEventListener('error', fail, { signal: life.signal });
 
     return {
       load(song) {
-        begun = false;
+        begun = said = false;
         audio.src = address(song);
       },
       // A browser that lets nothing start tells nobody else. A song that cannot play has an event of its own.
@@ -72,7 +76,8 @@ export const audioPlayer =
       },
       seek(seconds) {
         const last = Number.isFinite(audio.duration) ? audio.duration - END_SECONDS : seconds;
-        audio.currentTime = Math.max(0, Math.min(seconds, last));
+        // Before the beginning is the beginning, says the browser.
+        audio.currentTime = Math.min(seconds, last);
       },
       volume: (percent) => void (audio.volume = percent / 100),
       mute: (on) => void (audio.muted = on),

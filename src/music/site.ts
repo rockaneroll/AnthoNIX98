@@ -10,7 +10,8 @@ export const tape: MusicConfig = site.music;
 /** The files in public/music/. */
 const files: MusicSource = {
   name: 'this site',
-  open: audioPlayer((file) => `music/${encodeURIComponent(file)}`),
+  // Not encodeURIComponent: the server of `npm run dev` finds no file whose & or + is written as a number.
+  open: audioPlayer((file) => `music/${encodeURI(file)}`),
 };
 
 /** The songs of the tape, each with what plays it. */

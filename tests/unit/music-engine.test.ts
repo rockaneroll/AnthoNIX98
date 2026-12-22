@@ -137,6 +137,39 @@ test('a song that cannot play is passed over when the tape came to it by itself,
   expect(calls).toEqual(['A pause', 'A play']);
 });
 
+test('a song chosen after one that could not play is loaded once, however early Play is pressed again', async () => {
+  const calls: string[] = [];
+  const { source, players } = fake('A', calls, (call) =>
+    call === 'load one' ? { error: 'gone' } : undefined,
+  );
+  const { engine } = tape([
+    [source, 'one'],
+    [source, 'two'],
+  ]);
+  engine.play(0);
+  await settled();
+  calls.length = 0;
+  engine.play(1);
+  players[0]!({ state: 'loading' });
+  await settled();
+  engine.send(['pause']);
+  engine.send(['play']);
+  expect(calls).toEqual(['A load two', 'A play', 'A pause', 'A play']);
+});
+
+test('what a player said just before it got another song is not heard of the new one', async () => {
+  const { source, players } = fake('A', []);
+  const { engine, heard } = tape([
+    [source, 'one'],
+    [source, 'two'],
+  ]);
+  engine.play(0);
+  players[0]!({ state: 'ended' });
+  engine.play(1);
+  await settled();
+  expect(heard).toEqual([]);
+});
+
 test('what the visitor asks goes to the player as it is, and nothing once the window is closed', async () => {
   const calls: string[] = [];
   const { source, players } = fake('A', calls);

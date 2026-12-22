@@ -14,5 +14,7 @@ test('start-up lines fit a phone, and file names fit the drive', () => {
 
 test('the start-up screen counts the songs on the tape', () => {
   const count = site.music.tracks.length;
-  expect(story.boot.join('\n')).toContain(`Tape deck ........ ${count} song`);
+  const deck = story.boot.filter((line) => line.startsWith('Tape deck'));
+  // An empty tape is not mentioned.
+  expect(deck).toEqual(count ? [`Tape deck ........ ${count} song${count === 1 ? '' : 's'}`] : []);
 });

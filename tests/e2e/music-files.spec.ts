@@ -82,6 +82,13 @@ const player = (page: Page, at = 1) =>
     return { paused, muted, volume, currentTime, src };
   }, at);
 
+/** What the lock screen of a phone and the media keys of a computer call the song, or null. */
+const announced = (page: Page) =>
+  page.evaluate(() => {
+    const { metadata } = navigator.mediaSession;
+    return metadata && [metadata.title, metadata.artist];
+  });
+
 const [first, second, third] = tracks.map(({ file }) => file);
 const refusal = (index: number) =>
   `Cannot play here (missing, or a kind this browser cannot play): “${tracks[index]!.title}”`;
@@ -127,6 +134,28 @@ test('a missing file is passed over when the tape comes to it, and says why when
   await expect(status(page)).toHaveText(playing(2));
 });
 
+test('Mute and Volume used on a song that cannot play hold for the next one, and the window shows them', async ({
+  page,
+}) => {
+  await openWith(page, { [first!]: 60 });
+  await track(page).selectOption('1');
+  await key(page, 'Play').click();
+  await expect(status(page)).toHaveText(refusal(1));
+  await slider(page, 'Volume').focus();
+  await page.keyboard.press('ArrowDown');
+  await mute(page).click();
+  await expect(mute(page)).toBeChecked();
+  await key(page, 'Previous Track').click();
+  await expect(digits(page)).toHaveText(/^00:0[1-9]$/);
+  const { muted, volume } = await player(page);
+  expect([muted, volume]).toEqual([true, expect.closeTo(0.95)]);
+  await expect(mute(page)).toBeChecked();
+  await expect(slider(page, 'Volume')).toHaveAttribute('aria-valuetext', 'Muted, 95 percent');
+  await mute(page).click();
+  await expect(mute(page)).not.toBeChecked();
+  expect((await player(page)).muted).toBe(false);
+});
+
 test('Pause, Skip, Volume, Mute and Stop do what they say to the browser’s player, and closing silences it', async ({
   page,
 }) => {
@@ -159,4 +188,22 @@ test('Pause, Skip, Volume, Mute and Stop do what they say to the browser’s pla
   await control(music(page), 'Close').click();
   await expect(music(page)).toHaveCount(0);
   expect(await player(page)).toMatchObject({ paused: true, src: null });
+});
+
+test('the phone’s lock screen and the media keys name the song that plays, and no other', async ({
+  page,
+}) => {
+  await openWith(page, { [first!]: 1.5, [second!]: 60 });
+  expect(await announced(page)).toBeNull();
+  await key(page, 'Play').click();
+  for (const index of [0, 1]) {
+    await expect(status(page)).toHaveText(playing(index), { timeout: 8000 });
+    expect(await announced(page)).toEqual([tracks[index]!.title, tracks[index]!.artist]);
+  }
+  await key(page, 'Stop').click();
+  expect(await announced(page)).toBeNull();
+  await key(page, 'Play').click();
+  await expect.poll(() => announced(page)).not.toBeNull();
+  await control(music(page), 'Close').click();
+  expect(await announced(page)).toBeNull();
 });

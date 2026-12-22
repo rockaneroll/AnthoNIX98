@@ -35,8 +35,8 @@ export interface Placed {
   readonly song: string;
 }
 
-/** A name with an ending, and no folder or address in front of it. */
-const FILE = /^[^./\\][^/\\]*\.[a-z0-9]+$/i;
+/** A name with an ending, no folder or address in front of it, and nothing that ends a name in an address. */
+const FILE = /^[^./\\?#][^/\\?#]*\.[a-z0-9]+$/i;
 
 /** What is wrong with a song on the tape, in the words of a person who wrote it there. */
 function mistake(track: Track, sources: readonly MusicSource[]): string | undefined {
@@ -54,7 +54,7 @@ function mistake(track: Track, sources: readonly MusicSource[]): string | undefi
   if (!track.file) return `"${title}" needs a file: the name of one in public/music/.`;
   return FILE.test(track.file)
     ? undefined
-    : `"${track.file}" for "${title}" is not the name of a file. Put the song into public/music/ and write its name alone, such as night.mp3.`;
+    : `"${track.file}" for "${title}" is not the name of a file. Put the song into public/music/ and write its name alone, without # or ?, such as night.mp3.`;
 }
 
 /** Stops the desktop with a plain message when the tape in site.config.ts cannot work. */
