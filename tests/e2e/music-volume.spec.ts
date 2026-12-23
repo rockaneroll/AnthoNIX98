@@ -73,16 +73,25 @@ const CASES: readonly (readonly [string, readonly Step[]])[] = [
   ],
 ];
 
-/** Keeps every value the thumb takes, once each time it changes. */
+/** Keeps every value the thumb takes, from a key or from the window, also one that is gone before the next picture. */
 async function watch(page: Page) {
   await slider(page, 'Volume').evaluate((node: HTMLInputElement) => {
-    const seen: number[] = [];
+    const seen = [node.valueAsNumber];
     Object.assign(window, { seen });
     const look = () => {
       if (seen.at(-1) !== node.valueAsNumber) seen.push(node.valueAsNumber);
-      requestAnimationFrame(look);
     };
-    look();
+    node.addEventListener('input', look, { capture: true });
+    for (const name of ['value', 'valueAsNumber'] as const) {
+      const { get, set } = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, name)!;
+      Object.defineProperty(node, name, {
+        get: () => get!.call(node) as unknown,
+        set(value) {
+          set!.call(node, value);
+          look();
+        },
+      });
+    }
   });
 }
 const seenOf = (page: Page) => page.evaluate(() => (window as unknown as { seen: number[] }).seen);

@@ -35,6 +35,13 @@ jobs:
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit firefox
+      # The runner has no sound card, and without one Firefox plays nothing. PulseAudio brings one that nobody hears.
+      - name: Give the browsers a sound output
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=silent
+          pactl set-default-sink silent
       - run: npm run check
         env:
           REQUIRE_GITLEAKS: '1'
@@ -46,5 +53,8 @@ jobs:
         if: always()
         with:
           name: screenshots
-          path: test-results/screens
+          # Also what the page looked like where a test failed.
+          path: |
+            test-results/screens
+            test-results/browser
           if-no-files-found: ignore
