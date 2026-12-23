@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { box, control } from './helpers.ts';
+import { box, control, tab } from './helpers.ts';
 import { lightness, pixels } from './pictures.ts';
 import {
   hook,
@@ -43,7 +43,7 @@ test('Tab goes through the deck in the order it is read, and shows where it is',
     'Info',
   ];
   for (const [at, name] of order.entries()) {
-    if (at) await page.keyboard.press('Tab');
+    if (at) await tab(page);
     await expect(focused(page)).toHaveAccessibleName(name);
     // A check box shows the keyboard around its words, as in 1998.
     const outline = await focused(page).evaluate((node) => {
@@ -104,7 +104,8 @@ test('Info is the only place that says where the songs play', async ({ page }) =
   await expect(info).toHaveAttribute('aria-expanded', 'false');
   await expect(panel).toBeHidden();
   await start(page);
-  await info.click();
+  // With the keyboard: a press of the mouse does not bring it to a button in Safari.
+  await info.press('Enter');
   await expect(info).toHaveAttribute('aria-expanded', 'true');
   await expect(panel).toBeVisible();
   await expect(panel).toContainText(
@@ -153,7 +154,7 @@ test('the keys sit beside the readout, or under it on a phone, and the fields ta
     expect(keys.width, size).toBeGreaterThan(deck.width - 30);
     await wide(size);
   };
-  if (info.project.name === 'mobile') {
+  if (info.project.use.isMobile) {
     // Upright, the keys are under the readout.
     await under('390x844');
     // On its side, maximised, the phone has room for the keys beside the readout, and the fields beside both.

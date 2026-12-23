@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { box, control } from './helpers.ts';
+import { box, control, tab } from './helpers.ts';
 import {
   choose,
   digits,
@@ -70,7 +70,7 @@ test('the menu bar is one stop for Tab, and the arrow keys open and move through
   await expect(heading(page, 'Options')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(focused(page)).toHaveAccessibleName('Continuous Play');
-  await page.keyboard.press('Tab');
+  await tab(page);
   await expect(menu(page, 'Options')).toBeHidden();
   await expect(key(page, 'Track Time Elapsed')).toBeFocused();
   // A press on the deck closes a menu opened with the mouse.
@@ -190,7 +190,8 @@ test('every menu starts its words at one place, in rows no taller than a key, wi
   for (const name of ['Disc', 'View', 'Options', 'Help']) {
     const corner = async () => {
       const { x, y, width, height } = await box(menu(page, name));
-      return { x: x + width, y: y + height - 4, width: 2, height: 2 };
+      // From the first whole pixel beside the menu, whose words may end between two.
+      return { x: Math.ceil(x + width), y: Math.floor(y + height) - 4, width: 2, height: 2 };
     };
     await heading(page, name).click();
     const beside = await corner();

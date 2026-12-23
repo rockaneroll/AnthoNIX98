@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { control, task } from './helpers.ts';
+import { control, tab, task } from './helpers.ts';
 import {
   choose,
   digits,
@@ -187,7 +187,7 @@ test('minimising or covering the window keeps the music playing', async ({ page 
   await expect(status(page)).toHaveText(playing(0));
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('menuitem', { name: 'About' }).click();
-  if (info.project.name !== 'mobile')
+  if (!info.project.use.isMobile)
     await control(page.locator('[data-window="about"]'), 'Maximise').click();
   await page.waitForTimeout(1000);
   await expect(music(page).locator('.music__status')).toHaveText(playing(0));
@@ -202,7 +202,7 @@ test('the player is never seen and never reached with the keyboard', async ({ pa
   await key(page, 'Track Time Elapsed').focus();
   const reached: (string | null)[] = [];
   for (let i = 0; i < 16; i++) {
-    await page.keyboard.press('Tab');
+    await tab(page);
     reached.push(await page.evaluate(() => document.activeElement?.tagName ?? null));
   }
   expect(

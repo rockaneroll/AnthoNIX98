@@ -45,6 +45,8 @@ Window order and position live in `src/shell/windows.ts`, which never touches th
 
 The browser tests run on the example site in `tests/support/config`, so they hold whatever a copy changes. `site.published.spec.ts` opens every window of the real one.
 
+They run in Chromium, in the engine of Safari and in Firefox, each at the size of a computer, and in the first two at the size of a phone. While you work, one is enough: `npx playwright test --project=desktop`. Where the browsers differ, `tab` in `tests/e2e/helpers.ts` moves the keyboard on in all of them, and a test where a finger moves over the screen belongs in `fingers.mobile.spec.ts`, which only Chromium can run.
+
 ## Modules
 
 The site is one build with clear inner borders. Each folder in `src/` has one job:

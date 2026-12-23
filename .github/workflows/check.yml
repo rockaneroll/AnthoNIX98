@@ -15,7 +15,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       # The branch itself with its whole history, so every commit in it is scanned.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,7 +34,16 @@ jobs:
           mkdir "$RUNNER_TEMP/bin" && tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP/bin" gitleaks
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit firefox
+      # The runner has no sound card, and without one Firefox plays nothing. PulseAudio brings one that nobody hears.
+      - name: Give the browsers a sound output
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=silent
+          pactl set-default-sink silent
+          # It would give each player the volume that the last one ended with.
+          pactl unload-module module-stream-restore
       - run: npm run check
         env:
           REQUIRE_GITLEAKS: '1'
@@ -46,5 +55,8 @@ jobs:
         if: always()
         with:
           name: screenshots
-          path: test-results/screens
+          # Also what the page looked like where a test failed.
+          path: |
+            test-results/screens
+            test-results/browser
           if-no-files-found: ignore

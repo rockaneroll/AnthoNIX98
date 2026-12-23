@@ -136,7 +136,8 @@ test('Pause and Play ask the player, and Play while playing asks nothing', async
 test('Stop silences the player, and Play starts the same song again', async ({ page }) => {
   await openMusic(page);
   await start(page, 1);
-  await key(page, 'Stop').click();
+  // With the keyboard: a press of the mouse does not bring it to a button in Safari.
+  await key(page, 'Stop').press('Enter');
   await expect(status(page)).toHaveText('Stopped');
   // Given its song anew, a player is silent until it is told to play.
   expect(await received(page)).toEqual([['load', 1]]);

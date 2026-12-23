@@ -58,7 +58,8 @@ export const audioPlayer =
     for (const type of CHANGES) audio.addEventListener(type, report, { signal: life.signal });
     // Also of a song that is over or cannot play: the next one is as loud.
     audio.addEventListener('volumechange', () => hear(loudness()), { signal: life.signal });
-    const fail = () => audio.error && hear({ error: WHY[audio.error.code] ?? '' });
+    const fail = () =>
+      audio.error && hear({ error: WHY[audio.error.code] ?? '', ...(!said && loudness()) });
     audio.addEventListener('error', fail, { signal: life.signal });
 
     return {

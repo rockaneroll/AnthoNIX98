@@ -87,6 +87,8 @@ export function createLoudness({ dispatch, read, fixedLoudness, signal }: Option
     ? undefined
     : createTrackbar('Volume', { min: 0, max: 100, step: 5 });
   let dragging = false;
+  /** A mouse or a finger is on it: a key let go meanwhile ends nothing. */
+  let held = false;
   let last = -Infinity;
   let sentValue: number | undefined;
   let later: ReturnType<typeof setTimeout> | undefined;
@@ -104,7 +106,7 @@ export function createLoudness({ dispatch, read, fixedLoudness, signal }: Option
     const slider = loudness.element;
     slider.id = 'music-volume';
     slider.classList.add('music__volume');
-    slider.addEventListener('pointerdown', () => (dragging = true));
+    slider.addEventListener('pointerdown', () => (dragging = held = true));
     slider.addEventListener('input', () => {
       if (off(slider)) return;
       // Moving: the thumb stays under the visitor's hand until it is let go.
@@ -114,7 +116,7 @@ export function createLoudness({ dispatch, read, fixedLoudness, signal }: Option
       if (wait <= 0) sendVolume(slider.valueAsNumber);
       else later = setTimeout(() => sendVolume(slider.valueAsNumber), wait);
     });
-    slider.addEventListener('change', () => {
+    const settle = () => {
       // A send put off for later goes now, even when it asks for the volume sent last: the player may have changed since.
       const waiting = later !== undefined;
       if (!off(slider) && (waiting || slider.valueAsNumber !== sentValue))
@@ -122,11 +124,14 @@ export function createLoudness({ dispatch, read, fixedLoudness, signal }: Option
       dragging = false;
       const { deck, now } = read();
       paint(deck, now);
-    });
+    };
+    slider.addEventListener('change', settle);
+    // Firefox tells of no change when a key puts the slider where the key before it did, though it moved in between.
+    slider.addEventListener('keyup', () => dragging && !held && settle());
   }
   // Let go anywhere: the change event of the slider comes first.
   for (const type of ['pointerup', 'pointercancel'])
-    addEventListener(type, () => setTimeout(() => (dragging = false)), { signal });
+    addEventListener(type, () => setTimeout(() => (dragging = held = false)), { signal });
   signal.addEventListener('abort', () => clearTimeout(later));
 
   const paint = (deck: Deck, now: number) => {
