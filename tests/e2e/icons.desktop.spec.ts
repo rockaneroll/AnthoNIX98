@@ -41,6 +41,8 @@ test('a box drawn on the desktop selects what it touches, and stays inside', asy
   const drawn = (await box.boundingBox()) ?? { x: -1, y: -1, width: 0, height: 0 };
   expect(drawn.x).toBeGreaterThanOrEqual(0);
   expect(drawn.y + drawn.height).toBeLessThanOrEqual(800);
+  // Playwright's Firefox does not tell the page of a button let go outside it.
+  await page.mouse.move(300, 300);
   await page.mouse.up();
   await expect(box).toBeHidden();
   await page.mouse.click(700, 300);

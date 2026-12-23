@@ -12,6 +12,11 @@ const serve = (on: number, dir: string) =>
 const build = (dir: string, on: number) =>
   `npx vite build --logLevel warn --outDir ${dir} && ${serve(on, dir)}`;
 
+const computer = { viewport: { width: 1280, height: 800 } };
+const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+/** The tests of the other kind of screen, and those with a site of their own below. */
+const notHere = (other: 'desktop' | 'mobile') => [`**/*.{${other},published,sources}.spec.ts`];
+
 export default defineConfig({
   testDir: 'tests/e2e',
   // The unit report sits beside this one, and Playwright empties the folder it writes to.
@@ -21,26 +26,35 @@ export default defineConfig({
   reporter: [['list'], ['json', { outputFile: 'test-results/e2e.json' }]],
   use: { baseURL: url, browserName: 'chromium' },
   projects: [
+    { name: 'desktop', testIgnore: notHere('mobile'), use: computer },
+    { name: 'mobile', testIgnore: notHere('desktop'), use: phone },
     {
-      name: 'desktop',
-      testIgnore: ['**/*.{mobile,published,sources}.spec.ts'],
-      use: { viewport: { width: 1280, height: 800 } },
+      name: 'safari',
+      // Safari has no high contrast mode.
+      testIgnore: [...notHere('mobile'), '**/*-forced.desktop.spec.ts'],
+      use: { ...computer, browserName: 'webkit' },
     },
     {
-      name: 'mobile',
-      testIgnore: ['**/*.{desktop,published,sources}.spec.ts'],
-      use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
+      name: 'iphone',
+      // Playwright can move a finger over the screen only in Chromium.
+      testIgnore: [...notHere('desktop'), '**/fingers.mobile.spec.ts'],
+      use: { ...phone, browserName: 'webkit' },
+    },
+    {
+      name: 'firefox',
+      testIgnore: notHere('mobile'),
+      use: { ...computer, browserName: 'firefox' },
     },
     {
       // The same site, built with an answer source.
       name: 'sources',
       testMatch: '**/*.sources.spec.ts',
-      use: { viewport: { width: 1280, height: 800 }, baseURL: withSource },
+      use: { ...computer, baseURL: withSource },
     },
     {
       name: 'published',
       testMatch: '**/*.published.spec.ts',
-      use: { viewport: { width: 1280, height: 800 }, baseURL: published },
+      use: { ...computer, baseURL: published },
     },
   ],
   webServer: [

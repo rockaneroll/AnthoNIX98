@@ -114,7 +114,7 @@ export function createLoudness({ dispatch, read, fixedLoudness, signal }: Option
       if (wait <= 0) sendVolume(slider.valueAsNumber);
       else later = setTimeout(() => sendVolume(slider.valueAsNumber), wait);
     });
-    slider.addEventListener('change', () => {
+    const settle = () => {
       // A send put off for later goes now, even when it asks for the volume sent last: the player may have changed since.
       const waiting = later !== undefined;
       if (!off(slider) && (waiting || slider.valueAsNumber !== sentValue))
@@ -122,7 +122,10 @@ export function createLoudness({ dispatch, read, fixedLoudness, signal }: Option
       dragging = false;
       const { deck, now } = read();
       paint(deck, now);
-    });
+    };
+    slider.addEventListener('change', settle);
+    // Firefox tells of no change when a key puts the slider where the key before it did, though it moved in between.
+    slider.addEventListener('keyup', () => dragging && settle());
   }
   // Let go anywhere: the change event of the slider comes first.
   for (const type of ['pointerup', 'pointercancel'])

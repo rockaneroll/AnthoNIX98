@@ -8,6 +8,12 @@ export const control = (window: Locator, name: string) =>
 export const box = async (target: Locator) =>
   (await target.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
 
+/** Moves the keyboard to the next control. Safari on a Mac goes to buttons only with Option held down. */
+export function tab(page: Page) {
+  const safari = page.context().browser()?.browserType().name() === 'webkit';
+  return page.keyboard.press(safari && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+}
+
 export async function openSampler(page: Page) {
   await page.getByRole('button', { name: 'Start' }).click();
   await page.getByRole('menuitem', { name: 'Control Sampler' }).click();
