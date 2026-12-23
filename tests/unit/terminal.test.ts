@@ -42,6 +42,44 @@ test('lists and shows files, and says when there is nothing there', () => {
   expect(text('cd note.txt')).toBe('Invalid directory');
 });
 
+test('TREE draws the whole drive from any folder', () => {
+  const whole = [
+    'C:\\',
+    '├─ NOTE.TXT',
+    '├─ DOCS',
+    '│  ├─ DEEP.TXT',
+    '│  └─ MORE',
+    '└─ PROGRAMS',
+    '   ├─ ABOUT.EXE',
+    '   └─ TERMINAL.EXE',
+  ].join('\n');
+  expect(text('tree')).toBe(whole);
+  session.run('cd docs');
+  expect(text('TREE')).toBe(whole);
+  expect(text('tree \\')).toBe(whole);
+});
+
+test('TREE draws the folder it is given', () => {
+  expect(text('tree docs')).toBe('C:\\DOCS\n├─ DEEP.TXT\n└─ MORE');
+  expect(text('tree c:/docs/more')).toBe('C:\\DOCS\\MORE\nNo files');
+  session.run('cd docs');
+  expect(text('tree .')).toBe('C:\\DOCS\n├─ DEEP.TXT\n└─ MORE');
+});
+
+test('TREE says when there is no such folder', () => {
+  for (const line of ['tree gone', 'tree note.txt', 'tree programs\\about.exe', 'tree __proto__'])
+    expect(text(line), line).toBe('Invalid directory');
+});
+
+test('HELP lists every command in the order of the alphabet, TREE among them', () => {
+  const names =
+    text('help')
+      ?.split('\n')
+      .map((line) => line.split(' ')[0]) ?? [];
+  expect(names).toContain('TREE');
+  expect(names).toEqual([...names].sort());
+});
+
 test('starts a program by name from any folder', () => {
   session.run('cd docs');
   for (const line of ['start about', 'ABOUT', 'about.exe', 'start c:\\programs\\about.exe']) {
