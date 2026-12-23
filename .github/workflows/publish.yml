@@ -75,7 +75,7 @@ jobs:
           npm ci
           npm run types
           npx playwright install --with-deps chromium
-          npm run pictures
+          npm run pictures -- --shared
           npm run build
           npm run scan:dist
         env:

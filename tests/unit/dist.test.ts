@@ -128,9 +128,9 @@ test('lint keeps the music layer apart from the window, with one way in', async 
   expect(await rules(take('./src/music/index.ts'), 'music.config.ts')).toEqual([
     'no-restricted-imports',
   ]);
-  // The README's example of a music source passes as it is.
-  const readme = readFileSync('README.md', 'utf8');
-  const example = /### The music layer[\s\S]*?```ts\n([\s\S]*?)```/.exec(readme)?.[1];
+  // The example of a music source in the documents passes as it is.
+  const text = readFileSync('docs/music.md', 'utf8');
+  const example = /## Songs kept somewhere else[\s\S]*?```ts\n([\s\S]*?)```/.exec(text)?.[1];
   expect(example).toContain('MusicSource');
   expect(await rules(example ?? '', 'music.config.ts')).toEqual([]);
 });
@@ -152,9 +152,9 @@ test('lint keeps your own files on the stable interface, and keys out of every s
   expect(await rules(`await import('../src/ai/facts.ts');\n`, 'windows/a.ts')).toContain(
     'no-restricted-syntax',
   );
-  // The README's example of an answer source passes as it is.
-  const readme = readFileSync('README.md', 'utf8');
-  const example = /### The AI layer[\s\S]*?```ts\n([\s\S]*?)```/.exec(readme)?.[1];
+  // The example of an answer source in the documents passes as it is.
+  const text = readFileSync('docs/assistant.md', 'utf8');
+  const example = /## Asking a model of your own[\s\S]*?```ts\n([\s\S]*?)```/.exec(text)?.[1];
   expect(example).toContain('AnswerSource');
   expect(await rules(example ?? '', 'ai.config.ts')).toEqual([]);
   for (const file of ['site.config.ts', 'ai.config.ts', 'music.config.ts'])
