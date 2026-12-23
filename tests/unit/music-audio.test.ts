@@ -64,7 +64,10 @@ test('a song that cannot play says why, and nothing after that hides it', () => 
   const { player, heard, audio } = open();
   audio.now({ error: { code: 4 } }, 'error', 'timeupdate', 'pause');
   player.pause();
-  expect(heard).toEqual([{ error: 'missing, or a kind this browser cannot play' }]);
+  // It had said nothing before, so it says how loud it is too: Volume and Mute wait for that.
+  expect(heard).toEqual([
+    { error: 'missing, or a kind this browser cannot play', volume: 100, muted: false },
+  ]);
 });
 
 test('a player that is closed says nothing more', () => {
