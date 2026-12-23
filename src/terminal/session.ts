@@ -14,6 +14,13 @@ interface Command {
 }
 
 const COLUMN = 14;
+/** Every name in a folder and under it, one to a line, with lines that show what is in what. */
+const branches = (folder: Folder, before = ''): string[] =>
+  Object.entries(folder).flatMap(([name, entry], index, all) => {
+    const last = index === all.length - 1;
+    const row = `${before}${last ? '└─' : '├─'} ${name}`;
+    return isFolder(entry) ? [row, ...branches(entry, `${before}${last ? ' ' : '│'}  `)] : [row];
+  });
 const bytes = (text: string) => new TextEncoder().encode(text).length.toLocaleString('en-US');
 
 /** A command prompt over a small read-only drive. It returns what to show and never touches the page. */
@@ -116,6 +123,15 @@ export function createSession(
       run: (argument) => (argument && start(argument)) || { text: 'Program not found' },
     },
     TIME: { about: 'Show the time', run: () => ({ text: now().toLocaleTimeString('en-US') }) },
+    TREE: {
+      about: 'Draw the drive or a folder',
+      run: (argument) => {
+        const found = at(argument || '\\');
+        if (!found || !isFolder(found.entry)) return { text: 'Invalid directory' };
+        const rows = branches(found.entry);
+        return { text: [show(found.parts), ...(rows.length ? rows : ['No files'])].join('\n') };
+      },
+    },
     TYPE: {
       about: 'Show a text file',
       run: (argument) => {
