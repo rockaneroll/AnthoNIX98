@@ -42,6 +42,8 @@ jobs:
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=silent
           pactl set-default-sink silent
+          # It would give each player the volume that the last one ended with.
+          pactl unload-module module-stream-restore
       - run: npm run check
         env:
           REQUIRE_GITLEAKS: '1'
