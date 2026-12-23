@@ -12,7 +12,7 @@ flowchart LR
   ai -. "only a source you add" .-> yours[Your own server and model]
 ```
 
-Everything runs in the visitor's browser: no server, no key and nothing to pay. The site never holds a key or a prompt, and publishing stops if something shaped like a key turns up in it.
+Everything runs in the visitor's browser: no server, no key and nothing to pay. The site never holds a key or a prompt, and publishing stops if one of the common kinds of key turns up in it.
 
 The assistant picks the fact that fits a question, names it, and makes nothing up. The facts are in [`site.config.ts`](../site.config.ts): see [Settings](settings.md).
 
