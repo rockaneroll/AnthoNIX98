@@ -18,6 +18,9 @@
   --color-on-terminal: #c0c0c0;
   --color-asleep: #ffb000;
   --color-shade: rgb(0 0 0 / 45%);
+  /* The keys of the calculator. */
+  --color-key-number: #0000c0;
+  --color-key-sum: #b00000;
   --color-title: #000080;
   --color-title-end: #0040c0;
   --color-title-idle: #6b6b6b;

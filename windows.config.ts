@@ -12,4 +12,5 @@ export const windows: readonly WindowDefinition[] = [
   builtIn.archive,
   builtIn.music,
   builtIn.story,
+  builtIn.calculator,
 ];

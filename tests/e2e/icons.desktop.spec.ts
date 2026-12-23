@@ -33,7 +33,8 @@ test('with a mouse one press selects and two open', async ({ page }) => {
 
 test('a box drawn on the desktop selects what it touches, and stays inside', async ({ page }) => {
   const last = await centre(page, 'terminal');
-  await drag(page, { x: 300, y: last.y }, { x: 20, y: 4 });
+  // From the left edge, so that the box meets no second column of icons.
+  await drag(page, { x: 2, y: last.y }, { x: 40, y: 4 });
   const box = page.locator('.selection');
   await expect(box).toBeVisible();
   expect(await chosen(page)).toEqual(['about', 'terminal']);
@@ -119,7 +120,8 @@ test('typing goes to a window opened again from the menu or used after an icon',
 });
 
 test('Enter opens what a selection box chose', async ({ page }) => {
-  await drag(page, { x: 300, y: 20 }, { x: 20, y: 60 });
+  // From the left edge, so that the box meets no second column of icons.
+  await drag(page, { x: 2, y: 20 }, { x: 40, y: 60 });
   await page.mouse.up();
   expect(await chosen(page)).toEqual(['about']);
   await page.keyboard.press('Enter');
