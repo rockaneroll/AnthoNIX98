@@ -47,6 +47,23 @@ kgggksssssskgggk
 kkkkkkkkkkkkkkkk
 ................
 ................`,
+  calculator: `
+................
+..kkkkkkkkkkkk..
+..kwwwwwwwwwsk..
+..kwkkkkkkkgsk..
+..kwktttttwgsk..
+..kwkkkkkkwgsk..
+..kwggggggggsk..
+..kwbbgbbgrrsk..
+..kwggggggggsk..
+..kwbbgbbgrrsk..
+..kwggggggggsk..
+..kwbbgbbgrrsk..
+..kwggggggggsk..
+..kssssssssssk..
+..kkkkkkkkkkkk..
+................`,
   clock: `
 ................
 .....kkkkkk.....
