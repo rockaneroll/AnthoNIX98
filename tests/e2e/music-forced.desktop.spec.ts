@@ -222,18 +222,30 @@ test('in high contrast, light or dark, the words of the open heading and of the 
   await openMusic(page);
   const heading = music(page).getByRole('menubar').getByRole('menuitem', { name: 'View' });
   const item = music(page).getByRole('menuitemradio', { name: 'Track Time Elapsed' });
+  /** The system's own two colours of a selection, which in Playwright's Firefox are not far apart. */
+  const system = () =>
+    page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('i'));
+      return ['Highlight', 'HighlightText'].map((name) => {
+        probe.style.color = name;
+        return getComputedStyle(probe).color.replace(/[^\d,]/g, '');
+      });
+    });
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ forcedColors: 'active', colorScheme });
     await heading.focus();
     await page.keyboard.press('ArrowDown');
     await expect(item).toBeFocused();
-    expect(
-      (await picture(page, heading)).strongest(),
-      `${colorScheme}: the heading`,
-    ).toBeGreaterThan(4.5);
-    expect((await picture(page, item)).strongest(), `${colorScheme}: the item`).toBeGreaterThan(
-      4.5,
-    );
+    const [back = '', words = ''] = await system();
+    const least = Math.min(4.5, contrast(back, words) - 0.1);
+    for (const [part, name] of [
+      [heading, 'heading'],
+      [item, 'item'],
+    ] as const)
+      expect(
+        (await picture(page, part)).strongest(),
+        `${colorScheme}: the ${name}`,
+      ).toBeGreaterThan(least);
     await page.keyboard.press('Escape');
   }
 });

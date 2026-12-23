@@ -15,7 +15,7 @@
     "types": "tsc --noEmit",
     "lint": "eslint . && prettier --check .",
     "test": "vitest run --reporter=default --reporter=json --outputFile.json=test-results/unit.json",
-    "test:e2e": "playwright install chromium && playwright test",
+    "test:e2e": "playwright install chromium webkit firefox && playwright test",
     "styles": "node scripts/check-styles.ts",
     "test:count": "node scripts/test-count.ts",
     "scan": "node scripts/scan.ts",

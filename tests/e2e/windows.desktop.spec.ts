@@ -15,6 +15,8 @@ test('a window can be dragged, sized and maximised, and stays on the screen', as
   await page.mouse.move(before.x + 160, before.y + 62, { steps: 4 });
   expect(await box(about)).toMatchObject({ x: before.x + 40, y: before.y + 50 });
   await page.mouse.move(-400, -400, { steps: 4 });
+  // Playwright's Firefox does not tell the page of a mouse outside it.
+  await page.mouse.move(0, 0);
   expect(await box(about)).toMatchObject({ x: 0, y: 0 });
   await page.mouse.up();
   await page.mouse.move(600, 400);

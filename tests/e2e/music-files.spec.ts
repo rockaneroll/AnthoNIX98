@@ -45,15 +45,18 @@ async function openWith(page: Page, songs: Readonly<Record<string, number>>) {
     asked.add(file);
     if (!songs[file]) return route.fulfill({ status: 404, body: '' });
     const whole = wav(songs[file]);
-    const from = Number(/bytes=(\d+)/.exec(route.request().headers()['range'] ?? '')?.[1] ?? 0);
+    // Safari asks for the first two bytes before anything else, and refuses more than it asked for.
+    const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers()['range'] ?? '');
+    const from = Number(range?.[1] ?? 0);
+    const to = Math.min(Number(range?.[2] || Infinity), whole.length - 1);
     return route.fulfill({
       status: 206,
       contentType: 'audio/wav',
       headers: {
         'accept-ranges': 'bytes',
-        'content-range': `bytes ${from}-${whole.length - 1}/${whole.length}`,
+        'content-range': `bytes ${from}-${to}/${whole.length}`,
       },
-      body: whole.subarray(from),
+      body: whole.subarray(from, to + 1),
     });
   });
   await page.addInitScript(() => {

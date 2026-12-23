@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { StandIn } from '../support/player.ts';
+import { box } from './helpers.ts';
 import {
   forget,
   key,
   openMusic,
   playing,
+  report,
   sent as sentTo,
   slider,
   start,
@@ -176,4 +178,24 @@ test('a key pressed as the player answers again counts, though it asks for the v
   expect(await sent(page)).toEqual([75, 75]);
   await expect(volume).toHaveAttribute('aria-valuetext', '75 percent');
   await expect(volume).toHaveValue('75');
+});
+
+test('a key let go while a mouse or finger holds the thumb leaves it there', async ({ page }) => {
+  await openMusic(page);
+  await start(page);
+  const volume = slider(page, 'Volume');
+  const { x, y, width, height } = await box(volume);
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await expect(volume).not.toHaveValue('80');
+  const held = await volume.inputValue();
+  await expect.poll(() => sent(page)).toEqual([Number(held)]);
+  // The player has said it back by now, so that nothing but the hand keeps the thumb.
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Shift');
+  await report(page, { volume: 20 }, 'volumechange');
+  await page.waitForTimeout(300);
+  await expect(volume).toHaveValue(held);
+  await page.mouse.up();
+  await expect(volume).toHaveValue('20');
 });

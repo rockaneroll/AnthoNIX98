@@ -31,7 +31,10 @@ test('with a mouse one press selects and two open', async ({ page }) => {
   await expect(frame(page, 'about')).toBeVisible();
 });
 
-test('a box drawn on the desktop selects what it touches, and stays inside', async ({ page }) => {
+test('a box drawn on the desktop selects what it touches, and stays inside', async ({
+  page,
+  browserName,
+}) => {
   const last = await centre(page, 'terminal');
   // From the left edge, so that the box meets no second column of icons.
   await drag(page, { x: 2, y: last.y }, { x: 40, y: 4 });
@@ -42,6 +45,8 @@ test('a box drawn on the desktop selects what it touches, and stays inside', asy
   const drawn = (await box.boundingBox()) ?? { x: -1, y: -1, width: 0, height: 0 };
   expect(drawn.x).toBeGreaterThanOrEqual(0);
   expect(drawn.y + drawn.height).toBeLessThanOrEqual(800);
+  // Playwright's Firefox does not tell the page of a button let go outside it.
+  if (browserName === 'firefox') await page.mouse.move(300, 300);
   await page.mouse.up();
   await expect(box).toBeHidden();
   await page.mouse.click(700, 300);
