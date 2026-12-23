@@ -7,6 +7,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { format, resolveConfig } from 'prettier';
 
 const FILE = 'tests/count.json';
 const BASE = 'origin/main';
@@ -96,7 +97,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     if (process.argv.includes('--write'))
       writeFileSync(
         FILE,
-        `${JSON.stringify({ ...read<Counts>(FILE), unit: ran.unit, e2e: ran.e2e }, null, 2)}\n`,
+        await format(JSON.stringify({ ...read<Counts>(FILE), unit: ran.unit, e2e: ran.e2e }), {
+          ...(await resolveConfig(FILE)),
+          parser: 'json',
+        }),
       );
     if (!existsSync(FILE)) throw new Error(`${FILE} is missing`);
     const base = baseline();
