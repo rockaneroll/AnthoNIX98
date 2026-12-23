@@ -60,6 +60,9 @@ test('decimals come out as they do on paper', () => {
     '1 / 49 * 49 - 1 =': '0',
     '1000000.1 - 1000000 =': '0.1',
     '1 + .00000000001 =': '1.00000000001',
+    '0 + 0 =': '0',
+    // The last place that is still certain beside a number this large.
+    '123456789012 + .001 - 123456789012 =': '0.001',
   });
 });
 
@@ -105,6 +108,8 @@ test('long numbers keep to the display and never show digits that nobody worked 
     '999999999999 + 1 =': '1e+12',
     '123456789012 * 1000 =': '1.23456789012e+14',
     '1 / 1000000000 =': '1e-9',
+    '0 - 1.23456789012 / 1000000 =': '-0.00000123456789012',
+    '999999999999 * 999999999999 + 1 =': '9.99999999998e+23',
   });
   const huge = '999999999999' + '* ='.repeat(4);
   expect(after(huge)).toMatch(/^9\.\d+e\+\d+$/);

@@ -8,6 +8,14 @@ const press = async (page: Page, ...names: string[]) => {
   for (const name of names) await key(page, name).click();
 };
 
+/** Whether all of it is inside the display, on one line: the display is as high as it was with a 0. */
+const oneLine = async (page: Page, height: number) =>
+  (await fits(page)) && (await box(display(page))).height === height;
+const fits = (page: Page) =>
+  display(page).evaluate(
+    (node) => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight,
+  );
+
 test.beforeEach(async ({ page }) => {
   await page.goto('./?wake');
   await control(frame(page, 'about'), 'Close').click();
@@ -29,12 +37,10 @@ test('its keys do all four operations, with decimals, Backspace and Clear', asyn
 });
 
 test('dividing by zero says so in words, inside the display', async ({ page }) => {
+  const { height } = await box(display(page));
   await press(page, '5', 'Divide', '0', 'Equals');
   await expect(display(page)).toHaveText('Cannot divide by zero');
-  const fits = await display(page).evaluate(
-    (node) => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight,
-  );
-  expect(fits).toBe(true);
+  expect(await oneLine(page, height)).toBe(true);
   await press(page, '4');
   await expect(display(page)).toHaveText('4');
 });
@@ -50,7 +56,7 @@ test('it opens with the keyboard on the display, and types everything', async ({
   await page.keyboard.press('Backspace');
   await expect(display(page)).toHaveText('1.7');
   // What belongs to the browser stays with the browser.
-  await page.keyboard.press('Alt+9');
+  for (const held of ['Alt', 'Control', 'Meta']) await page.keyboard.press(`${held}+9`);
   await expect(display(page)).toHaveText('1.7');
   await page.keyboard.press('Escape');
   await expect(display(page)).toHaveText('0');
@@ -66,6 +72,14 @@ test('Enter means "=" after a press with the mouse, and presses a key the keyboa
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
   await expect(display(page)).toHaveText('77');
+  // The mouse brings the keyboard back to the display, from a key and from anywhere else.
+  await press(page, 'Add', '3');
+  await page.keyboard.press('Enter');
+  await expect(display(page)).toHaveText('80');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await press(page, 'Add', '1');
+  await page.keyboard.type('5=');
+  await expect(display(page)).toHaveText('95');
 });
 
 test('it hears only what is typed in its own window, and starts at 0 when opened again', async ({
@@ -104,13 +118,12 @@ test('every key is in the window as it opens, and the longest number fits at any
     const { width, height } = await box(one);
     expect(Math.min(width, height)).toBeGreaterThanOrEqual(least);
   }
-  // -1.23456789012e-10, as long as a number gets, in the narrowest window there can be.
+  // As long as a number gets: on one line as the window opens, and inside the narrowest window there can be.
+  const { height } = await box(display(page));
+  await page.keyboard.type('0-1.23456789012/1000000=');
+  await expect(display(page)).toHaveText('-0.00000123456789012');
+  expect(await oneLine(page, height)).toBe(true);
   await page.setViewportSize({ width: 240, height: 568 });
-  await page.keyboard.type('0-1.23456789012/10000000000=');
-  await expect(display(page)).toHaveText('-1.23456789012e-10');
-  expect((await box(calculator(page))).width).toBeLessThanOrEqual(240);
-  const fits = await display(page).evaluate(
-    (node) => node.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight,
-  );
-  expect(fits).toBe(true);
+  await expect.poll(async () => (await box(calculator(page))).width).toBeLessThanOrEqual(240);
+  expect(await fits(page)).toBe(true);
 });

@@ -48,9 +48,9 @@ export const builtIn = {
     id: 'calculator',
     title: 'Calculator',
     icon: 'calculator',
-    size: touch ? { width: 300, height: 400 } : { width: 252, height: 260 },
+    size: touch ? { width: 300, height: 400 } : { width: 268, height: 260 },
     // A phone on its side is too short for the display over five rows of keys: see calculator.css.
-    opensFilled: ({ width, height }) => touch && width >= 640 && height < 400,
+    opensFilled: ({ width, height }) => touch && width >= 560 && height < 400,
     load: () => import('./calculator/index.ts'),
   }),
   music: defineWindow({

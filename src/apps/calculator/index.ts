@@ -51,8 +51,11 @@ export const mount: WindowModule['mount'] = (body, { signal }) => {
       label,
     );
     button.addEventListener('click', () => enter(key));
-    // A mouse leaves the keyboard at the display, where Enter means "=".
-    button.addEventListener('mousedown', (event) => event.preventDefault());
+    // A press with the mouse takes the keyboard to the display, where Enter means "=".
+    button.addEventListener('mousedown', (event) => {
+      event.preventDefault();
+      display.focus({ preventScroll: true });
+    });
     return button;
   });
 

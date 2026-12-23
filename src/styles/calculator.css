@@ -50,9 +50,9 @@
 }
 
 /* A phone on its side, where the window opens filling the screen: the display is beside the keys. */
-@media (width >= 640px) and (height < 460px) {
+@media (width >= 560px) and (height < 460px) {
   .frame[data-filled] .calculator {
-    grid-template: repeat(5, minmax(28px, 1fr)) / minmax(0, 1fr) repeat(4, minmax(0, 88px));
+    grid-template: repeat(5, minmax(28px, 1fr)) / minmax(45%, 1fr) repeat(4, minmax(0, 88px));
   }
 
   .frame[data-filled] .calculator__display {
