@@ -4,8 +4,8 @@ import { withoutNotes } from './notes.ts';
 import { sha256, type Asset } from './rules.ts';
 
 export interface Listed {
-  /** Bytes of hidden notes that were taken out of the file. */
-  readonly removed: number;
+  /** Hidden notes were taken out of the file. */
+  readonly cleaned: boolean;
   /** Whether this kind of file can be looked through for them. */
   readonly known: boolean;
   /** Whom the notes of a song named. */
@@ -20,9 +20,9 @@ export function listAsset(path: string, origin: string, license: string): Listed
   const manifest = JSON.parse(readFileSync('assets.json', 'utf8')) as { assets: Asset[] };
   const data = readFileSync(path);
   const clean = withoutNotes(data);
-  const removed = clean && !clean.equals(data) ? data.length - clean.length : 0;
-  if (clean && removed) writeFileSync(path, clean);
-  const done = { removed, known: clean !== undefined, named: credits(data) };
+  const cleaned = clean !== undefined && !clean.equals(data);
+  if (cleaned) writeFileSync(path, clean);
+  const done = { cleaned, known: clean !== undefined, named: credits(data) };
   const hash = sha256(clean ?? data);
   if (manifest.assets.some((asset) => asset.sha256 === hash)) return done;
   manifest.assets.push({ path, sha256: hash, origin, license });

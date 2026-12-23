@@ -1,9 +1,9 @@
-import { globSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { llmsText, oldProxy } from './scripts/lib/llms.ts';
-import { carriesNotes, withoutNotes } from './scripts/lib/notes.ts';
+import { isClosed, withoutNotes } from './scripts/lib/notes.ts';
 import { pageTags } from './scripts/lib/page-tags.ts';
 
 /**
@@ -13,6 +13,9 @@ const EXAMPLE = resolve(import.meta.dirname, 'tests/support/config');
 const { site } = process.env.EXAMPLE_SITE
   ? await import('./tests/support/config/site.config.ts')
   : await import('./site.config.ts');
+const { story } = process.env.EXAMPLE_SITE
+  ? await import('./tests/support/config/story.config.ts')
+  : await import('./story.config.ts');
 
 const useExample = (): Plugin => ({
   name: 'use-example',
@@ -38,11 +41,11 @@ const forAgents = (): Plugin => ({
   configureServer(server) {
     server.middlewares.use('/llms.txt', (_, response) => {
       response.setHeader('content-type', 'text/plain; charset=utf-8');
-      response.end(llmsText(site));
+      response.end(llmsText(site, story));
     });
   },
   generateBundle() {
-    this.emitFile({ type: 'asset', fileName: 'llms.txt', source: llmsText(site) });
+    this.emitFile({ type: 'asset', fileName: 'llms.txt', source: llmsText(site, story) });
   },
 });
 
@@ -56,11 +59,16 @@ const withoutHiddenNotes = (): Plugin => {
       out = resolve(root, build.outDir);
     },
     closeBundle() {
-      for (const name of globSync('**/*.*', { cwd: out })) {
-        const data = readFileSync(join(out, name));
-        const clean = carriesNotes(data) && withoutNotes(data);
-        if (!clean) continue;
-        writeFileSync(join(out, name), clean);
+      for (const entry of readdirSync(out, { recursive: true, withFileTypes: true })) {
+        if (!entry.isFile()) continue;
+        const path = join(entry.parentPath, entry.name);
+        const name = relative(out, path);
+        const data = readFileSync(path);
+        const clean = withoutNotes(data);
+        if (isClosed(name, data))
+          this.warn(`${name} is published as it is: it cannot be looked through for hidden notes.`);
+        if (!clean || clean.equals(data)) continue;
+        writeFileSync(path, clean);
         this.warn(
           `${name} carried hidden notes, which are not published. npm run asset cleans the file itself.`,
         );

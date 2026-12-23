@@ -7,7 +7,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { carriesNotes } from './lib/notes.ts';
+import { carriesNotes, isClosed } from './lib/notes.ts';
 import {
   checkAsset,
   hasAttribution,
@@ -44,9 +44,17 @@ function denylist(): Rule[] {
   return parseDenylist(readFileSync(file, 'utf8'));
 }
 
-/** A fork's own contact details belong here. The repository itself is scanned in strict mode, and has none. */
+/** A copy's own contact details belong here. The repository itself is scanned in strict mode, and has none. */
+const CONTACT = ['personal: email address', 'personal: phone number'];
 const OWN_DETAILS = /^(?:site|story|windows)\.config\.ts$|^windows\/|^README\.md$/;
 const NOTES = 'media carries hidden notes, such as a place or a name: npm run asset takes them out';
+
+/**
+ * A copy decides for itself how it credits people and tools. Git, GitHub and coding tools write these lines, with the
+ * address that every commit shows anyway, and only a new history could take them back.
+ */
+const uncredited = (message: string) =>
+  message.replace(/^((?:co-authored|signed-off)-by:.*)<[^<>\s]+@[^<>\s]+>\s*$/gim, '$1');
 
 const readStrict = () => (env.SCAN_IDENTITY || gitConfig('scan.identity')) === 'strict';
 
@@ -75,7 +83,7 @@ function scanFile(prefix: string, path: string, data: Buffer, assets: Asset[], d
         .map((rule) => ({ where, rule: rule.name }))
     : scanText(where, data.toString('utf8'), denied);
   const own = OWN_DETAILS.test(path) && !readStrict();
-  const kept = own ? content.filter(({ rule }) => !rule.startsWith('personal:')) : content;
+  const kept = own ? content.filter(({ rule }) => !CONTACT.includes(rule)) : content;
   return [...named, ...media, ...kept];
 }
 
@@ -91,6 +99,9 @@ function scanTree(assets: Asset[], denied: Rule[]): { count: number; findings: F
   const files = gitText('ls-files', '-z', '--cached', '--others', '--exclude-standard')
     .split('\0')
     .filter((file) => file && present(file));
+  for (const file of files)
+    if (isClosed(file, readEntry(file)))
+      console.warn(`${safeName(file, denied)}  cannot be looked through for hidden notes`);
   return {
     count: files.length,
     findings: files.flatMap((f) => scanFile('', f, readEntry(f), assets, denied)),
@@ -106,7 +117,7 @@ function scanHistory(assets: Asset[], denied: Rule[], strict: boolean) {
     const split = raw.indexOf('\n\n');
     const header = raw.slice(0, split);
     const message = raw.slice(split + 2);
-    findings.push(...scanText(`${where} message`, message, denied));
+    findings.push(...scanText(`${where} message`, strict ? message : uncredited(message), denied));
     if (!strict) continue;
     const people = header.match(/^(author|committer) .*$/gm) ?? [];
     if (!people.every((person) => NOREPLY.test(person)))

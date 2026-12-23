@@ -27,6 +27,7 @@ test.each([
   ['Is Tidebook any good in fog?', 'Tidebook'],
   ['lighthouses?', 'Lantern'],
   ['the lighthouse map', 'Lantern'],
+  ['How many lighthouses are there?', 'Lantern'],
   ['What technologies does he use', 'Skills'],
   ['Does Anthony know TypeScript?', 'Skills'],
   ["What is Anthony's phone number?", 'Contact'],

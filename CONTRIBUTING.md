@@ -29,7 +29,7 @@ Open an [issue](../../issues/new/choose). Never put a key or anyone's private de
 
 6. Open a pull request against `main`. Say what was there before, what is there now, and how you checked it. A picture helps when something looks different.
 
-The check that reads commits expects a signed commit and a [GitHub noreply address](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address). If that is a hurdle, say so in the pull request and we will sort it out.
+In this repository, but not in a copy of it, the check that reads commits expects a signed commit and a [GitHub noreply address](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address). If that is a hurdle, say so in the pull request and we will sort it out.
 
 By contributing you agree that your code is released under the [MIT License](LICENSE).
 

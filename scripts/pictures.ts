@@ -11,6 +11,7 @@ import { builtIn } from '../src/public.ts';
 import { windows } from '../windows.config.ts';
 import { listAsset } from './lib/assets.ts';
 import { PICTURE } from './lib/page-tags.ts';
+import { ownShots } from './lib/shots.ts';
 
 const server = await preview({ preview: { port: 4390, host: '127.0.0.1' }, logLevel: 'error' });
 const browser = await chromium.launch();
@@ -135,8 +136,7 @@ try {
     },
   };
   // The windows that a copy adds are what its README wants to show most.
-  const known = Object.values<unknown>(builtIn);
-  for (const own of windows) if (!known.includes(own)) shots[own.id] = { file: own.id };
+  for (const { id, file } of ownShots(windows, Object.values(builtIn))) shots[id] = { file };
   for (const [id, { file, act }] of all ? Object.entries(shots) : []) {
     const page = await desktop(800, 500);
     if (!(await open(page, id, 230, 30))) continue;

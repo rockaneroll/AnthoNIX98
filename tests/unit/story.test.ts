@@ -3,7 +3,9 @@ import { site } from '../../site.config.ts';
 import { story } from '../../story.config.ts';
 
 test('the story says that it is made up', () => {
-  expect(story.label.trim()).not.toBe('');
+  const told = story.paragraphs.length + Object.keys(story.files).length;
+  // A copy may have no story at all.
+  expect(story.label.trim() || !told).toBeTruthy();
 });
 
 test('start-up lines fit a phone, and file names fit the drive', () => {
