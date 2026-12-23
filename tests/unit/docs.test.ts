@@ -17,6 +17,8 @@ test('every link from one document to another file or heading works', () => {
   for (const file of DOCUMENTS) {
     const text = readFileSync(file, 'utf8');
     for (const [, link = ''] of text.matchAll(/\]\((?!https?:)([^)]+)\)/g)) {
+      // A page of the repository on GitHub, whoever's copy it is.
+      if (/^\.\.\/\.\.\/(?:issues|security)\//.test(link)) continue;
       const [path = '', heading] = link.split('#');
       const target = path ? join(dirname(file), path) : file;
       expect(existsSync(target), `${file} → ${link}`).toBe(true);

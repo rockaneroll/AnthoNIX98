@@ -1,4 +1,4 @@
-import type { AssistantConfig } from '../../src/public.ts';
+import type { AssistantConfig, StoryConfig } from '../../src/public.ts';
 
 interface Site {
   readonly name: string;
@@ -11,7 +11,8 @@ interface Site {
  * greeting, which says who it speaks about, and the facts it answers from, as written: no story, no instructions and
  * nothing found by the weekly job, which archive.json gives as data.
  */
-export function llmsText(site: Site): string {
+export function llmsText(site: Site, story: Pick<StoryConfig, 'paragraphs' | 'files'>): string {
+  const invented = story.paragraphs.length || Object.keys(story.files).length;
   const facts = site.assistant.facts.filter(({ found }) => !found);
   return [
     `# ${site.name}`,
@@ -20,7 +21,7 @@ export function llmsText(site: Site): string {
     '',
     `${site.assistant.title}, the assistant on this site, says: “${site.assistant.greeting}”`,
     '',
-    `Its answers rest on the facts below, as the site's configuration gives them. Other text on the site, such as the story, may be invented.`,
+    `Its answers rest on the facts below, as the site's configuration gives them.${invented ? ' Other text on the site, such as the story, may be invented.' : ''}`,
     '',
     '## Facts',
     '',

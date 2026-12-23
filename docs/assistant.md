@@ -1,6 +1,6 @@
 # The assistant
 
-AskAnthony answers from the facts you write. This is what happens to a question:
+The assistant answers from the facts you write. This is what happens to a question:
 
 ```mermaid
 flowchart LR

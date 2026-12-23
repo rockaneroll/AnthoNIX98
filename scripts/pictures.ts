@@ -7,9 +7,11 @@ import { mkdirSync } from 'node:fs';
 import { chromium, type Page } from '@playwright/test';
 import { preview } from 'vite';
 import { site } from '../site.config.ts';
+import { builtIn } from '../src/public.ts';
 import { windows } from '../windows.config.ts';
 import { listAsset } from './lib/assets.ts';
 import { PICTURE } from './lib/page-tags.ts';
+import { ownShots } from './lib/shots.ts';
 
 const server = await preview({ preview: { port: 4390, host: '127.0.0.1' }, logLevel: 'error' });
 const browser = await chromium.launch();
@@ -115,25 +117,26 @@ try {
     await start.getByRole('button', { name: 'Wake' }).waitFor();
     await save(start, 'docs/screenshots/startup.png');
   }
-  const shots: Readonly<Record<string, { file: string; act?: (page: Page) => Promise<unknown> }>> =
-    {
-      assistant: { file: 'ask', act: (page) => ask(page, 1) },
-      music: { file: 'music', act: (page) => page.locator('.music__readout').waitFor() },
-      terminal: {
-        file: 'terminal',
-        act: async (page) => {
-          await page.getByRole('textbox', { name: 'Command' }).fill('tree');
-          await page.keyboard.press('Enter');
-        },
+  const shots: Record<string, { file: string; act?: (page: Page) => Promise<unknown> }> = {
+    assistant: { file: 'ask', act: (page) => ask(page, 1) },
+    music: { file: 'music', act: (page) => page.locator('.music__readout').waitFor() },
+    terminal: {
+      file: 'terminal',
+      act: async (page) => {
+        await page.getByRole('textbox', { name: 'Command' }).fill('tree');
+        await page.keyboard.press('Enter');
       },
-      calculator: {
-        file: 'calculator',
-        act: async (page) => {
-          for (const key of ['1', '9', 'Point', '9', '8', 'Multiply', '5', '0', 'Equals'])
-            await page.getByRole('button', { name: key, exact: true }).click();
-        },
+    },
+    calculator: {
+      file: 'calculator',
+      act: async (page) => {
+        for (const key of ['1', '9', 'Point', '9', '8', 'Multiply', '5', '0', 'Equals'])
+          await page.getByRole('button', { name: key, exact: true }).click();
       },
-    };
+    },
+  };
+  // The windows that a copy adds are what its README wants to show most.
+  for (const { id, file } of ownShots(windows, Object.values(builtIn))) shots[id] = { file };
   for (const [id, { file, act }] of all ? Object.entries(shots) : []) {
     const page = await desktop(800, 500);
     if (!(await open(page, id, 230, 30))) continue;

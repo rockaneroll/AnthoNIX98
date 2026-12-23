@@ -2,7 +2,7 @@ import type { AssistantConfig, Fact } from './knowledge.ts';
 
 /** Words that say nothing about what a question is about. */
 const COMMON = new Set(
-  'a about also an and any are as at be been but by can could did do does else ever for from get give go got had has have he hello her hers hey hi him his how i if in is it its just know let like may me mean more much my now of on one or our please really say see she should show so some tell thank thanks than that the their them then there these they thing this those to too us use want was we were what when where which who whom whose why will with would yes you your'.split(
+  'a about also an and any are as at be been but by came can come could did do does else ever for from get give go got had has have he hello her hers hey hi him his how i if in is it its just know let like many may me mean more much my now of on one or our please really say see she should show so some tell thank thanks than that the their them then there these they thing this those to too us use want was we were what when where which who whom whose why will with would yes you your'.split(
     ' ',
   ),
 );

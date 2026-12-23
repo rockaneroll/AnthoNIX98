@@ -141,8 +141,10 @@ test('the licence on the drive speaks of the code only', async () => {
   expect(shown).toBe('The code of this desktop is under the MIT License.');
 });
 
-test('the story folder says it is fiction', async () => {
+test('the story folder says it is fiction, and is not there without a story', async () => {
   const { drive } = await import('../../src/terminal/files.ts');
   const { story } = await import('../../story.config.ts');
-  expect(drive([]).STORY).toMatchObject({ 'FICTION.TXT': story.label });
+  const files = Object.keys(story.files);
+  if (files.length) expect(drive([]).STORY).toMatchObject({ 'FICTION.TXT': story.label });
+  else expect(drive([])).not.toHaveProperty('STORY');
 });

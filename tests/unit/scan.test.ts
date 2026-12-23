@@ -43,7 +43,7 @@ beforeEach(() => {
   git('config', 'tag.gpgsign', 'false');
   git('config', 'user.email', 'tester@users.noreply.github.com');
   git('config', 'commit.gpgsign', 'false');
-  write('readme.md', 'Nothing to see.\n');
+  write('start.md', 'Nothing to see.\n');
   commit('start');
 });
 afterEach(() => rmSync(repo, { recursive: true, force: true }));
@@ -179,6 +179,14 @@ test('personal data in a commit message fails', () => {
   expect(scan().ok).toBe(false);
 });
 
+test('a copy may credit whoever helped with a commit, with an address and nothing else', () => {
+  commit(`work\n\nCo-Authored-By: Someone <${fakeEmail}>\nSigned-off-by: Other <${fakeEmail}>`);
+  expect(scan()).toMatchObject({ ok: true });
+  expect(scan({ SCAN_IDENTITY: 'strict' }).output).toContain('email address');
+  commit(`more\n\nCo-Authored-By: ${fakeKey} <${fakeEmail}>`);
+  expect(scan().output).toContain('sk- key');
+});
+
 test('media fails until its exact bytes are listed with an origin and a licence', () => {
   write('icon.png', png);
   expect(scan().output).toContain('media not listed');
@@ -235,12 +243,15 @@ test('a missing gitleaks fails where it is required', () => {
   expect(run.stderr).toContain('gitleaks is required');
 });
 
-test('a fork may put its own contact details in site.config.ts, but not a key', () => {
+test('a fork may put its own contact details in site.config.ts and README.md, and nothing else', () => {
   write('site.config.ts', `email: '${fakeEmail}'`);
+  write('README.md', `Write to ${fakeEmail}`);
   expect(scan().ok).toBe(true);
   expect(scan({ SCAN_IDENTITY: 'strict' }).output).toContain('email address');
-  write('site.config.ts', fakeKey);
-  expect(scan().ok).toBe(false);
+  for (const slip of [fakeKey, fakePath]) {
+    write('site.config.ts', slip);
+    expect(scan().ok).toBe(false);
+  }
 });
 
 test('media on another branch counts as listed when that branch lists it', () => {
