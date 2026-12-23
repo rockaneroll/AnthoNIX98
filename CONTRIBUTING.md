@@ -4,9 +4,9 @@ Thank you for looking. Small, focused changes are the easiest to say yes to.
 
 ## Report a bug or suggest something
 
-Open an [issue](https://github.com/rockaneroll/AnthoNIX98/issues/new/choose). Never put a key or anyone's private details in one.
+Open an [issue](../../issues/new/choose). Never put a key or anyone's private details in one.
 
-**A security problem** goes to us privately: [report a vulnerability](https://github.com/rockaneroll/AnthoNIX98/security/advisories/new). Only the maintainer sees it. This is the way for anything that could expose a key or private details, or run code in a visitor's browser.
+**A security problem** goes to us privately: [report a vulnerability](../../security/advisories/new). Only the maintainer sees it. This is the way for anything that could expose a key or private details, or run code in a visitor's browser.
 
 ## Send a change
 
@@ -19,7 +19,7 @@ Open an [issue](https://github.com/rockaneroll/AnthoNIX98/issues/new/choose). Ne
 
 3. Read [AGENTS.md](AGENTS.md). It holds the few rules of this repository, for people and for coding tools.
 4. Make the change, with a test that fails without it.
-5. Run everything, and save the new number of tests if you added some:
+5. Run everything. If you added tests, the check stops at their number, last of all, and the third command saves the new one:
 
    ```bash
    npm run format

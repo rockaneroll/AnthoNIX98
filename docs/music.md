@@ -15,7 +15,7 @@
    },
    ```
 
-3. List each one with its origin and licence, as [every picture and sound](settings.md): `npm run asset -- public/music/low-water.mp3 "Written and recorded by me" "All rights reserved"`.
+3. List each one with its origin and licence, as [every picture and sound](settings.md): `npm run asset -- public/music/low-water.mp3 "Written and recorded by me" "All rights reserved"`. The command takes out the notes a recording can carry, and says first whom they name.
 
 Or say to your AI agent: "Put my music in." The steps are written for it in [`AGENTS.md`](../AGENTS.md).
 

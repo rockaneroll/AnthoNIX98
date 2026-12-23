@@ -12,27 +12,33 @@ Everything that makes a copy yours is in these files. An update never has a reas
 
 The settings in `site.config.ts`:
 
-| Setting                                | What it does                                                                                                                |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                 | The name on the start-up screen and in the Start menu                                                                       |
-| `title`, `description`                 | The browser tab, search results and shared links                                                                            |
-| `icon`                                 | The picture on the Start button: the name of a built-in icon, or your own drawing                                           |
-| `theme`                                | Colours to change, such as `{ desktop: '#3a6ea5' }`                                                                         |
-| `wallpaper`                            | A plain colour, a pattern drawn in letters, or a picture in `public/`                                                       |
-| `startUp`, `chime`                     | Turn the start-up screen and the sound on or off                                                                            |
-| `crawl`                                | Public repositories the weekly job reads. It keeps their name, description, language and last change. Empty means this one. |
-| `music`                                | The title of the music window, and its songs: title, artist, the file in `public/music/` and a credit if one is due         |
-| `assistant.title`, `names`, `greeting` | Who the assistant speaks about                                                                                              |
-| `assistant.facts`                      | What it may say. The first fact is about the person in general.                                                             |
-| `assistant.suggestions`                | The questions offered as buttons                                                                                            |
+| Setting                                | What it does                                                                                                                                                                      |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                 | The name on the start-up screen and in the Start menu                                                                                                                             |
+| `title`, `description`                 | The browser tab, search results and shared links                                                                                                                                  |
+| `icon`                                 | The picture on the Start button: the name of a built-in icon, or your own drawing                                                                                                 |
+| `theme`                                | Colours to change, such as `{ desktop: '#3a6ea5', 'desktop-deep': '#244a70' }`. The second is the shadow behind the names of the icons: choose it to suit a picture of your own.  |
+| `wallpaper`                            | A plain colour, a pattern drawn in letters, or a picture in `public/`                                                                                                             |
+| `startUp`, `chime`                     | Turn the start-up screen and the sound on or off                                                                                                                                  |
+| `crawl`                                | Public repositories the weekly job reads. It keeps their name, description, language and last change. Empty means this one.                                                       |
+| `music`                                | The title of the music window, and its songs: title, artist, the file in `public/music/` and a credit if one is due                                                               |
+| `assistant.title`, `names`, `greeting` | Who the assistant speaks about                                                                                                                                                    |
+| `assistant.facts`                      | What it may say. The first fact is about the person in general. A question finds a fact by the words of its title and its `keywords`, so give each the words a visitor would use. |
+| `assistant.suggestions`                | The questions offered as buttons                                                                                                                                                  |
 
-These files are public and reach every visitor. Keys and prompts have no place in any of them, and the checks refuse a setting made for one. The Anthony in the example has an invented life, and the story is invented too.
+These files are public and reach every visitor. Keys and prompts have no place in any of them, and the checks refuse a setting made for one. The person in the example is invented, and so is the story.
+
+An address or a phone number that you want to be reached at can stand in these files, in `windows/` and in `README.md`. Anywhere else the checks take it for a slip and refuse it.
+
+In the start-up text a line has 37 characters at most, so that it fits a phone. The files of the story have names as they were in 1998: up to eight capitals or digits, a dot, and up to three more.
 
 A picture or sound that you add has to be listed with its origin, or the checks refuse it:
 
 ```bash
-npm run asset -- public/sea.png "My own photo" "All rights reserved"
+npm run asset -- public/sea.jpg "My own photo" "All rights reserved"
 ```
+
+The same command takes out the hidden notes that photos and recordings can carry, such as where a photo was taken, a name or an address. It does this for JPEG, PNG, WebP, WAV and MP3, and changes nothing that is seen or heard. The checks refuse a file that still has them, and the build never publishes them.
 
 ## Questions
 

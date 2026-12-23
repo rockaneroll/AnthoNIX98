@@ -4,13 +4,13 @@ A 1998-style desktop that runs in the browser, with a configurable assistant. Th
 
 ## Commands
 
-| Command          | What it does                                                                               |
-| ---------------- | ------------------------------------------------------------------------------------------ |
-| `npm ci`         | Install                                                                                    |
-| `npm run dev`    | Local server                                                                               |
-| `npm run check`  | Types, lint, styles, unit tests, build, scans and browser tests. CI runs the same command. |
-| `npm run format` | Format                                                                                     |
-| `npm run hooks`  | Scan before every push                                                                     |
+| Command          | What it does                                                                                       |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| `npm ci`         | Install                                                                                            |
+| `npm run dev`    | Local server                                                                                       |
+| `npm run check`  | Types, lint, styles, unit tests, build, scans and browser tests. CI runs the same command.         |
+| `npm run format` | Format                                                                                             |
+| `npm run hooks`  | Scan before every push. This one needs [gitleaks](https://github.com/gitleaks/gitleaks) installed. |
 
 ## Layout
 
@@ -77,14 +77,29 @@ The site is one build with clear inner borders. Each folder in `src/` has one jo
 - The browser tests decide what the player says with the stand-in in `tests/support/player.ts`. `music-files.spec.ts` plays real files.
 - The tune comes from `npm run tune`, which needs `lame`. The checks do not run it.
 
+## Make this desktop somebody's own
+
+When somebody asks you to make their copy theirs, this is all of it, and no code changes.
+
+1. **Ask for what only they know:** the name, who or what the desktop is about, the facts the assistant may tell, and whether they have a picture, songs or a story to put in. Everything becomes public. Invent nothing about a real person, and name what is still missing.
+2. **Leave these out, also when they are handed to you, and say so:** keys and prompts, for which [docs/assistant.md](docs/assistant.md) shows the way through a server of their own; songs, pictures and logos of other people; and private details that they did not ask to publish, such as a home address in a file. If a key was sent to you in a chat or a file, tell them to replace it.
+3. **`site.config.ts`** holds the name, the texts, the colours, the wallpaper, the tape and the assistant: [docs/settings.md](docs/settings.md). Write the whole assistant anew: its facts, names, greeting and suggestions are about an invented person and this desktop. An address or a phone number they want to be reached at can stand in the configuration files, in `windows/` and in `README.md`; the scan refuses it anywhere else.
+4. **`story.config.ts`** holds the start-up text and the story. Write theirs, or take `builtIn.story` out of `windows.config.ts` and the fact about the story out of the assistant.
+5. **A picture for the wallpaper** goes in `public/` and into `wallpaper` in `site.config.ts`. Then `npm run asset -- public/sea.jpg "<where it came from>" "<licence>"`, which also takes out hidden notes, such as where a photo was taken.
+6. **Songs:** [Put your own music in](#put-your-own-music-in). **A window of their own:** [docs/windows.md](docs/windows.md).
+7. **What still speaks of the original:** `git grep -niE 'anthon|rockaneroll' -- ':!tests' ':!assets.json'` finds it. Write `README.md` anew for their site, with their badge and links. Point the link in `.github/ISSUE_TEMPLATE/config.yml` at their repository. Leave `LICENSE` as it is, because the licence asks for it, and in `NOTICE.md` say what is theirs and keep the rest. The path `/AnthoNIX98/` in `package.json` and `playwright.config.ts` is only used on your own computer.
+8. **Pictures:** `npm run pictures` takes the ones in `docs/screenshots/` again, with one of each window they added, and the one for shared links. Look at them, and give each its new description in `README.md`.
+9. **Check:** `npm run format`, then `npm run check`. A test for a window of theirs goes in `tests/e2e/<name>.published.spec.ts`, which runs against their own site; the other tests use an example. Then `npm run dev`, and look at every window that you changed, at the width of a phone too.
+10. **Tell them what only they can do,** on GitHub: **Settings → Pages → Source → GitHub Actions**, and in a fork turn the workflows on in the **Actions** tab. For private reports of security problems, turn on **Private vulnerability reporting** in the security settings. Every commit shows its author's e-mail address, unless they use the [noreply address](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address) that GitHub gives them.
+
 ## Put your own music in
 
 When somebody asks you to put their music in, this is all of it, and no code changes.
 
 1. **Ask what may go in.** Every file is public: anyone can play and download it. Allowed is music they made themselves, and music whose licence lets them share it. Not allowed is a song that was bought, streamed, ripped or downloaded from a video site, a well-known song, or a recording of somebody else's song without permission. When you cannot tell, leave it out and say so.
-2. **Copy the files to `public/music/`.** Use plain lower-case names. MP3 plays in every browser; a few megabytes for each song is plenty. This converts a file and drops the notes and pictures that recordings can carry, some of them private: `ffmpeg -i in.wav -vn -map_metadata -1 -map_chapters -1 -codec:a libmp3lame -q:a 4 public/music/low-water.mp3`. Without `ffmpeg` on the computer, ask before you install it.
+2. **Copy the files to `public/music/`.** Use plain lower-case names. MP3 plays in every browser; a few megabytes for each song is plenty. This converts a file: `ffmpeg -i in.wav -vn -map_metadata -1 -map_chapters -1 -codec:a libmp3lame -q:a 4 public/music/low-water.mp3`. Without `ffmpeg` on the computer, ask before you install it.
 3. **Name them in `site.config.ts`** under `music.tracks`, in the order they play: `{ title, artist, file, credit }`. `credit` is optional and shows under Info; put the licence and the author there when the licence asks for it, as Creative Commons licences do.
-4. **List each file:** `npm run asset -- public/music/low-water.mp3 "<where it came from>" "<licence>"`.
+4. **List each file:** `npm run asset -- public/music/low-water.mp3 "<where it came from>" "<licence>"`. It also takes out the notes and pictures that recordings can carry, some of them private, and says whom they named. If that is not the person you work for, ask before you go on.
 5. **Take out what is no longer true.** To drop the tune that was there, delete its file and its track, and keep its line in `assets.json`, because history is scanned as well. Then read every line this finds and change what is not true any more: `git grep -inE 'left.in.the.drive|the tune|original tune|with a tune|one song|the song' -- '*.md' '*.config.ts'`. The assistant has a fact about it, the story mentions it, and `README.md` describes it. `npm run pictures` takes the pictures of the desktop again, which show its name.
 6. **Check:** `npm run format`, `npm run check`, then `npm run dev`, open the music window and press Play. If you cannot hear it yourself, say so and ask them to listen.
 
@@ -108,11 +123,11 @@ Songs kept somewhere else, or a service with a player of its own, need a source 
 ## Never commit
 
 - Keys, tokens or a real assistant prompt. They belong on a server of your own, never in this repository.
-- Contact details, home folder paths or anyone's private information.
+- Contact details, home folder paths or anyone's private information, also inside a photo or a recording. A copy may publish its owner's own contact details where the section above says.
 - Media without an entry in `assets.json`: what it is, where it came from and its licence. When a file is replaced, keep its old entry too, because history is scanned as well.
 
 ## Changes
 
-- Work on a branch and open a pull request. `main` takes squash merges only, with `check` green.
-- A change in behaviour comes with a test that fails without it. After adding tests, run `npm run check`, then `npm run test:count -- --write`. Existing tests are not weakened to pass. When a feature is removed, name it and its tests under `removed` in `tests/count.json`.
+- Work on a branch and open a pull request. `main` takes squash merges only, with `check` green. In a copy its owner decides how you hand in your work; every push to `main` publishes the site.
+- A change in behaviour comes with a test that fails without it. After adding tests, `npm run check` stops at their number, last of all: `npm run test:count -- --write` saves the new one. Existing tests are not weakened to pass. When a feature is removed, name it and its tests under `removed` in `tests/count.json`.
 - Anything the assistant says about a real person comes from its fact list. The story is fiction and is labelled so.

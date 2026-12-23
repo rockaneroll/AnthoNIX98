@@ -7,6 +7,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { carriesNotes } from './lib/notes.ts';
 import {
   checkAsset,
   hasAttribution,
@@ -44,7 +45,8 @@ function denylist(): Rule[] {
 }
 
 /** A fork's own contact details belong here. The repository itself is scanned in strict mode, and has none. */
-const OWN_DETAILS = /^(?:site|story|windows)\.config\.ts$|^windows\//;
+const OWN_DETAILS = /^(?:site|story|windows)\.config\.ts$|^windows\/|^README\.md$/;
+const NOTES = 'media carries hidden notes, such as a place or a name: npm run asset takes them out';
 
 const readStrict = () => (env.SCAN_IDENTITY || gitConfig('scan.identity')) === 'strict';
 
@@ -65,6 +67,7 @@ function scanFile(prefix: string, path: string, data: Buffer, assets: Asset[], d
   const where = `${prefix}${safeName(path, denied)}`;
   const named = scanText(`${where} (name)`, path, denied);
   const media = isMedia(path, data) ? checkAsset(where, data, assets) : [];
+  if (carriesNotes(data)) media.push({ where, rule: NOTES });
   // In binary data the generic patterns only find noise; the private list still applies.
   const content = isBinary(data)
     ? denied
@@ -126,7 +129,11 @@ function scanHistory(assets: Asset[], denied: Rule[], strict: boolean) {
     seen.add(line);
     if (gitText('cat-file', '-t', id).trim() !== 'blob') continue;
     const data = git('cat-file', 'blob', id);
-    findings.push(...scanFile(`history ${id.slice(0, 9)} `, path, data, assets, denied));
+    const found = scanFile(`history ${id.slice(0, 9)} `, path, data, assets, denied);
+    // What a copy has already published cannot be taken back, so it is said and does not stop the next change.
+    for (const { where, rule } of found)
+      if (rule === NOTES && !strict) console.warn(`${where}  still carries hidden notes`);
+      else findings.push({ where, rule });
   }
   return { commits: commits.length, findings };
 }
@@ -155,7 +162,10 @@ function scanRefs(denied: Rule[], strict: boolean): Finding[] {
 
 function runGitleaks(): string {
   if (spawnSync('gitleaks', ['version']).error) {
-    if (env.REQUIRE_GITLEAKS) throw new Error('gitleaks is required here, but is not installed');
+    if (env.REQUIRE_GITLEAKS)
+      throw new Error(
+        'gitleaks is required here, but is not installed: https://github.com/gitleaks/gitleaks#installing',
+      );
     return 'gitleaks not installed, skipped';
   }
   // Commits only: files git ignores, such as local settings, are meant to hold keys.

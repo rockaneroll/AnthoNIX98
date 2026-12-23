@@ -51,7 +51,7 @@ Your own code goes into `windows/`, a folder that you make, and leans on one fil
    ];
    ```
 
-3. Look at it with `npm run dev`, which also names any mistake on the page. The shortcut, the Start menu item, the title bar, the taskbar button and the terminal command `START COUNTDOWN` are made for you.
+3. Look at it with `npm run dev`, which also names any mistake on the page. Look at the width of a phone too: buttons and fields are taller there, so a window may need more height. The shortcut, the Start menu item, the title bar, the taskbar button and the terminal command `START COUNTDOWN` are made for you.
 
 ## The interface
 

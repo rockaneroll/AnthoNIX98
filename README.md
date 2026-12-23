@@ -58,6 +58,9 @@ every answer comes from your facts, as it does here.
 
 ## Make it yours
 
+Do it by hand, or open your copy in your AI agent and say "make this desktop
+mine". The steps for it are in [AGENTS.md](AGENTS.md).
+
 1. Press **Use this template**, or fork this repository. Make the copy public: a
    free account can publish only a public one.
 2. In [`site.config.ts`](site.config.ts), change the name and the facts the
@@ -67,8 +70,8 @@ every answer comes from your facts, as it does here.
    [docs/settings.md](docs/settings.md).
 3. For your own music, put MP3 files that you made, or that you may publish, in
    `public/music/`, name them in `site.config.ts`, and list each with
-   `npm run asset`. [docs/music.md](docs/music.md) has the steps, or tell your AI
-   agent "put my music in".
+   `npm run asset`: see [docs/music.md](docs/music.md). List a photo the same
+   way. The command also takes out hidden notes, such as where a photo was taken.
 4. In your repository, open **Settings → Pages** and choose **GitHub Actions**
    as the source. A fork also needs its workflows turned on, in the **Actions**
    tab. Then open **Actions → pages** and press **Run workflow**. A few minutes
@@ -76,7 +79,9 @@ every answer comes from your facts, as it does here.
    to it show a picture of it. From then on, every push to `main` publishes the
    site.
 5. At the top of this README, put your own name, and point the badge and the
-   link at your own repository and site. The pictures here show this desktop:
+   link at your own repository and site. Do the same with the link in
+   `.github/ISSUE_TEMPLATE/config.yml`, or security reports about your site go to
+   this one. The pictures here show this desktop:
    after `npm ci` and `npx playwright install chromium`, `npm run pictures`
    takes them again from yours.
 
@@ -106,7 +111,7 @@ set `startUp` to `false` in `site.config.ts`.
 ## For AI agents
 
 - **To work on the code**, read [AGENTS.md](AGENTS.md): the commands, where
-  everything is, the rules, and how to put somebody's music in.
+  everything is, the rules, and how to make a copy somebody's own.
 - **To read the site**, fetch `llms.txt` from its root: the facts the assistant
   answers from, as they were written. `archive.json` holds what the weekly job
   found.

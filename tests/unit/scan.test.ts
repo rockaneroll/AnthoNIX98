@@ -43,7 +43,7 @@ beforeEach(() => {
   git('config', 'tag.gpgsign', 'false');
   git('config', 'user.email', 'tester@users.noreply.github.com');
   git('config', 'commit.gpgsign', 'false');
-  write('readme.md', 'Nothing to see.\n');
+  write('start.md', 'Nothing to see.\n');
   commit('start');
 });
 afterEach(() => rmSync(repo, { recursive: true, force: true }));
@@ -235,8 +235,9 @@ test('a missing gitleaks fails where it is required', () => {
   expect(run.stderr).toContain('gitleaks is required');
 });
 
-test('a fork may put its own contact details in site.config.ts, but not a key', () => {
+test('a fork may put its own contact details in site.config.ts and README.md, but not a key', () => {
   write('site.config.ts', `email: '${fakeEmail}'`);
+  write('README.md', `Write to ${fakeEmail}`);
   expect(scan().ok).toBe(true);
   expect(scan({ SCAN_IDENTITY: 'strict' }).output).toContain('email address');
   write('site.config.ts', fakeKey);
