@@ -1,0 +1,73 @@
+/* The display over rows of four keys, which grow with the window. */
+.calculator {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: max-content repeat(5, minmax(var(--control-height), 1fr));
+  gap: var(--space-1);
+  height: 100%;
+}
+
+.calculator__display {
+  display: grid;
+  grid-column: 1 / -1;
+  align-items: center;
+  min-height: calc(var(--control-height) + var(--space-2));
+  margin-bottom: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  font: var(--text-title) / 1.2 var(--font-mono);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Words, in the letters of the rest of the window. */
+.calculator__display[data-problem] {
+  font: var(--text-body) / 1.45 var(--font-ui);
+}
+
+.calculator__key {
+  min-width: 0;
+  padding: 0;
+  color: var(--color-key-number);
+}
+
+.calculator__key[data-key='back'],
+.calculator__key[data-key='0'] {
+  grid-column: span 2;
+}
+
+.calculator__key:is([data-key='clear'], [data-key='back']) {
+  color: inherit;
+}
+
+.calculator__key:is(
+  [data-key='/'],
+  [data-key='*'],
+  [data-key='-'],
+  [data-key='+'],
+  [data-key='=']
+) {
+  color: var(--color-key-sum);
+}
+
+/* A phone on its side, where the window opens filling the screen: the display is beside the keys. */
+@media (width >= 640px) and (height < 460px) {
+  .frame[data-filled] .calculator {
+    grid-template: repeat(5, minmax(28px, 1fr)) / minmax(0, 1fr) repeat(4, minmax(0, 88px));
+  }
+
+  .frame[data-filled] .calculator__display {
+    grid-area: 1 / 1 / -1;
+    margin: 0;
+  }
+
+  .frame[data-filled] .calculator__key {
+    min-height: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .calculator__display,
+  .calculator__key {
+    border: 1px solid CanvasText;
+  }
+}

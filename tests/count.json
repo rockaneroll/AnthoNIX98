@@ -1,6 +1,6 @@
 {
-  "unit": 196,
-  "e2e": 287,
+  "unit": 203,
+  "e2e": 301,
   "removed": {
     "PRD writer": {
       "unit": [
@@ -53,7 +53,9 @@
       ]
     },
     "List view with columns": {
-      "unit": ["Play, Pause and the rows ask only for what changes something"],
+      "unit": [
+        "Play, Pause and the rows ask only for what changes something"
+      ],
       "e2e": [
         "desktop: nothing comes from YouTube until a song is pressed, and the list is text",
         "mobile: nothing comes from YouTube until a song is pressed, and the list is text",
