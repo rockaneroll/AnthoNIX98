@@ -1,6 +1,6 @@
 {
-  "unit": 200,
-  "e2e": 287,
+  "unit": 207,
+  "e2e": 739,
   "removed": {
     "PRD writer": {
       "unit": [
@@ -92,10 +92,7 @@
         "mobile: Time left shows what remains, and nothing before the length is known"
       ]
     },
-    "Mute key": {
-      "unit": [],
-      "e2e": []
-    },
+    "Mute key": { "unit": [], "e2e": [] },
     "Seven-segment display with the cassette picture and the REPEAT and MUTE lamps": {
       "unit": [
         "a digit lights its own segments and shows the rest as ghosts",

@@ -122,10 +122,10 @@ npm ci
 npm run dev
 ```
 
-Then open the address it prints. `npm run format` lays the code out, and `npm
-run check` runs the checks that CI runs. Its scan for keys is more thorough with
-[gitleaks](https://github.com/gitleaks/gitleaks) installed. Bugs, ideas and pull
-requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Then open the address it prints. `npm run format` lays the code out, and
+`npm run check` runs the checks that CI runs. Its scan for keys is more thorough
+with [gitleaks](https://github.com/gitleaks/gitleaks) installed. Bugs, ideas and
+pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## How it is put together
 
