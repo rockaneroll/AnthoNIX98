@@ -27,7 +27,7 @@ A few minutes later your desktop is at `https://<you>.github.io/<repository>/`, 
 - **Readable by AI agents.** The build writes `llms.txt`, the facts as you wrote them, so an agent can read them without asking anyone.
 - **A music player.** A CD player laid out as in 1998: a green readout of the track and its time, Play, Pause and Stop over Previous Track, Skip Backwards, Skip Forwards and Next Track, read-only Artist and Title fields, a Track list, Volume with a Mute check box, the Disc, View, Options and Help menus, and a status bar with the total and the track's length. It shows only what the player reports, and dashes until it has. One original tune is on the tape, and [your own music](#put-your-own-music-in) takes its place: files of your site, played by the browser itself, with no server and no key. Nothing is fetched until a visitor presses Play.
 - **A weekly archive.** A job on GitHub reads the public repositories you name and finds what connects them by counting words. The assistant can tell visitors about each one by name. No model, no key, and the site shows when it last ran.
-- **A terminal.** `DIR`, `CD`, `TYPE`, `START`, `ASK`, history and Tab completion.
+- **A terminal.** `DIR`, `TREE`, `CD`, `TYPE`, `START`, `ASK`, history and Tab completion.
 - **Start-up and shut-down.** A BIOS screen, a wake word, a chime and a picture that collapses to a line.
 - **Windows of your own.** One short file adds one, with no need to read the rest of the code: see [For developers](#for-developers).
 - **Pixel icons and wallpaper drawn in letters.** Change them in a text editor, or use your own picture.
