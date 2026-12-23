@@ -40,5 +40,5 @@ export function oldProxy(
 ): string | undefined {
   const named = site.assistant.proxy || env.VITE_ASSISTANT_PROXY;
   if (!named) return undefined;
-  return `A proxy is named (${named}), but the site no longer asks one: every answer comes from the facts. To ask it again, name an answer source in ai.config.ts that posts to its /ask, as "The AI layer" in README.md shows.`;
+  return `A proxy is named (${named}), but the site no longer asks one: every answer comes from the facts. To ask it again, name an answer source in ai.config.ts that posts to its /ask, as docs/assistant.md shows.`;
 }

@@ -33,13 +33,13 @@ A 1998-style desktop that runs in the browser, with a configurable assistant. Th
 
 - **Stable:** what `src/public.ts` exports, the settings in the five configuration files, the classes `prose`, `row`, `button`, `field`, `group`, `choice` and `well`, the variable names in `src/styles/tokens.css`, and what the build writes to `llms.txt`. Change these only by adding to them. Anything else needs a word in the pull request about what a copy has to do.
 - **Internal:** everything else. Move it freely.
-- Keep the core small. A new window, look or persona goes through configuration and `defineWindow`. When that is not enough, widen `src/public.ts` by the least that helps, with a test and a line in `README.md`.
+- Keep the core small. A new window, look or persona goes through configuration and `defineWindow`. When that is not enough, widen `src/public.ts` by the least that helps, with a test and a line in `docs/windows.md`.
 - Configuration files and `windows/` import from `src/public.ts` only. The linter checks it.
 - No configuration has a field for a key or a prompt: all of it reaches every visitor. A key belongs on a server of your own.
 
 ## Adding a window
 
-`README.md` has the interface and a whole example under "For developers". A window that comes with the desktop lives in `src/apps/` and is listed in `builtIn`; it uses `load`, so its code is fetched when it is opened.
+[docs/windows.md](docs/windows.md) has the interface and a whole example. A window that comes with the desktop lives in `src/apps/` and is listed in `builtIn`; it uses `load`, so its code is fetched when it is opened.
 
 Window order and position live in `src/shell/windows.ts`, which never touches the page. Icons are 16 by 16 letter grids in `src/icons/pixel.ts`. Shared controls are in `src/styles/controls.css`, and the Control Sampler window shows them all.
 
@@ -85,10 +85,10 @@ When somebody asks you to put their music in, this is all of it, and no code cha
 2. **Copy the files to `public/music/`.** Use plain lower-case names. MP3 plays in every browser; a few megabytes for each song is plenty. This converts a file and drops the notes and pictures that recordings can carry, some of them private: `ffmpeg -i in.wav -vn -map_metadata -1 -map_chapters -1 -codec:a libmp3lame -q:a 4 public/music/low-water.mp3`. Without `ffmpeg` on the computer, ask before you install it.
 3. **Name them in `site.config.ts`** under `music.tracks`, in the order they play: `{ title, artist, file, credit }`. `credit` is optional and shows under Info; put the licence and the author there when the licence asks for it, as Creative Commons licences do.
 4. **List each file:** `npm run asset -- public/music/low-water.mp3 "<where it came from>" "<licence>"`.
-5. **Take out what is no longer true.** To drop the tune that was there, delete its file and its track, and keep its line in `assets.json`, because history is scanned as well. Then read every line this finds and change what is not true any more: `git grep -inE 'left.in.the.drive|the tune|original tune|with a tune' -- '*.md' '*.config.ts'`. The assistant has a fact about it, the story mentions it, and `README.md` describes it. `npm run pictures` takes the two pictures of the desktop again, which show its name.
+5. **Take out what is no longer true.** To drop the tune that was there, delete its file and its track, and keep its line in `assets.json`, because history is scanned as well. Then read every line this finds and change what is not true any more: `git grep -inE 'left.in.the.drive|the tune|original tune|with a tune|one song|the song' -- '*.md' '*.config.ts'`. The assistant has a fact about it, the story mentions it, and `README.md` describes it. `npm run pictures` takes the pictures of the desktop again, which show its name.
 6. **Check:** `npm run format`, `npm run check`, then `npm run dev`, open the music window and press Play. If you cannot hear it yourself, say so and ask them to listen.
 
-Songs kept somewhere else, or a service with a player of its own, need a source in `music.config.ts`: see "The music layer" in `README.md`. No key goes in there.
+Songs kept somewhere else, or a service with a player of its own, need a source in `music.config.ts`: see [docs/music.md](docs/music.md). No key goes in there.
 
 ## The weekly job
 

@@ -1,6 +1,7 @@
 /**
  * Takes the pictures for the README and for shared links from the built site, and lists them in assets.json. Old
  * entries stay, because earlier pictures are still in the history. Run it with: npm run pictures
+ * Publishing needs only the picture for shared links, and asks for it alone: npm run pictures -- --shared
  */
 import { mkdirSync } from 'node:fs';
 import { chromium, type Page } from '@playwright/test';
@@ -36,15 +37,22 @@ async function ask(page: Page, place: number) {
   await page.locator('.chat__answer').waitFor();
 }
 
-/** A phone is touch, and twice as sharp, so its picture can be shown small and still be read. */
-async function desktop(width: number, height: number, phone = false) {
+/** A new visitor. What is shown small in the README is twice as sharp, so that it can still be read. */
+async function visit(width: number, height: number, address: string, scale = 2, phone = false) {
   const context = await browser.newContext({
     viewport: { width, height },
     reducedMotion: 'reduce',
-    ...(phone && { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }),
+    deviceScaleFactor: scale,
+    ...(phone && { hasTouch: true, isMobile: true }),
   });
   const page = await context.newPage();
-  await page.goto('http://127.0.0.1:4390/?wake');
+  await page.goto(`http://127.0.0.1:4390/${address}`);
+  return page;
+}
+
+/** The desktop with nothing open. */
+async function desktop(...[width, height, scale, phone]: [number, number, number?, boolean?]) {
+  const page = await visit(width, height, '?wake', scale, phone);
   const mistake = page.locator('.broken');
   await page.locator('[data-shortcut]').first().or(mistake).waitFor();
   if (await mistake.count()) throw new Error(`The site cannot start. ${await mistake.innerText()}`);
@@ -65,11 +73,11 @@ async function save(page: Page, path: string) {
 }
 
 try {
-  mkdirSync('docs', { recursive: true });
+  mkdirSync('docs/screenshots', { recursive: true });
   mkdirSync('public', { recursive: true });
 
   // The picture for shared links is also the README's first picture.
-  const card = await desktop(PICTURE.width, PICTURE.height);
+  const card = await desktop(PICTURE.width, PICTURE.height, 1);
   // The music window shows its readout, its keys and its fields above the note.
   await open(card, 'music', 300, 12);
   if (await open(card, 'assistant', 770, 90)) await ask(card, 0);
@@ -100,13 +108,47 @@ try {
   await card.mouse.move(1270, 560);
   await save(card, `public/${PICTURE.file}`);
 
-  // On a phone the windows are the desktop's own: the music window floats over the icons, as it opens.
-  const phone = await desktop(390, 844, true);
-  if (windows.some((window) => window.id === 'music')) {
-    await phone.locator('[data-shortcut="music"]').tap();
-    await phone.locator('[data-window="music"] .music__readout').waitFor();
+  // The rest of the README's pictures: each window on its own, on a small desktop and on a phone.
+  const all = !process.argv.includes('--shared');
+  if (all && site.startUp) {
+    const start = await visit(800, 500, '');
+    await start.getByRole('button', { name: 'Wake' }).waitFor();
+    await save(start, 'docs/screenshots/startup.png');
   }
-  await save(phone, 'docs/phone.png');
+  const shots: Readonly<Record<string, { file: string; act?: (page: Page) => Promise<unknown> }>> =
+    {
+      assistant: { file: 'ask', act: (page) => ask(page, 1) },
+      music: { file: 'music', act: (page) => page.locator('.music__readout').waitFor() },
+      terminal: {
+        file: 'terminal',
+        act: async (page) => {
+          await page.getByRole('textbox', { name: 'Command' }).fill('tree');
+          await page.keyboard.press('Enter');
+        },
+      },
+      calculator: {
+        file: 'calculator',
+        act: async (page) => {
+          for (const key of ['1', '9', 'Point', '9', '8', 'Multiply', '5', '0', 'Equals'])
+            await page.getByRole('button', { name: key, exact: true }).click();
+        },
+      },
+    };
+  for (const [id, { file, act }] of all ? Object.entries(shots) : []) {
+    const page = await desktop(800, 500);
+    if (!(await open(page, id, 230, 30))) continue;
+    await act?.(page);
+    await save(page, `docs/screenshots/${file}.png`);
+  }
+  const phones = { music: 'phone', assistant: 'phone-ask', calculator: 'phone-calculator' };
+  for (const [id, file] of all ? Object.entries(phones) : []) {
+    if (!windows.some((window) => window.id === id)) continue;
+    const page = await desktop(390, 844, 2, true);
+    await page.locator(`[data-shortcut="${id}"]`).tap();
+    await page.locator(`[data-window="${id}"]`).waitFor();
+    await shots[id]?.act?.(page);
+    await save(page, `docs/screenshots/${file}.png`);
+  }
 } finally {
   await browser.close();
   await server.close();

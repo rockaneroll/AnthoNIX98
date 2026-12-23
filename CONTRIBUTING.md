@@ -22,6 +22,7 @@ Open an [issue](https://github.com/rockaneroll/AnthoNIX98/issues/new/choose). Ne
 5. Run everything, and save the new number of tests if you added some:
 
    ```bash
+   npm run format
    npm run check
    npm run test:count -- --write
    ```
