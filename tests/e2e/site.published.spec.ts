@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import { site } from '../../site.config.ts';
 import { windows } from '../../windows.config.ts';
@@ -47,4 +49,25 @@ test('an AI agent can read the facts of this site in llms.txt', async ({ request
   const text = await response.text();
   expect(text.startsWith(`# ${site.name}\n`)).toBe(true);
   for (const { title } of site.assistant.facts) expect(text).toContain(`### ${title}`);
+});
+
+test('it is as small to start, and as well tested, as its README says', async ({ page }) => {
+  // A README that gives no such numbers, as in a copy, has nothing to keep.
+  const readme = readFileSync('README.md', 'utf8').replace(/\s+/g, ' ');
+  const count = JSON.parse(readFileSync('tests/count.json', 'utf8')) as Record<string, number>;
+  const [, unit = 0, browser = 0] =
+    /more than (\d+) unit tests and (\d+) browser tests/.exec(readme) ?? [];
+  expect(count.unit).toBeGreaterThan(Number(unit));
+  expect(count.e2e).toBeGreaterThan(Number(browser));
+
+  const [, most] = /less than (\d+) KB of code and styles, compressed/.exec(readme) ?? [];
+  const sizes: Promise<number>[] = [];
+  page.on('response', (response) => {
+    if (/\.(?:js|css)$/.test(new URL(response.url()).pathname))
+      sizes.push(response.body().then((body) => gzipSync(body).length));
+  });
+  await page.goto('./?wake', { waitUntil: 'networkidle' });
+  const size = (await Promise.all(sizes)).reduce((sum, each) => sum + each, 0);
+  expect(size).toBeGreaterThan(1000);
+  if (most) expect(size).toBeLessThan(Number(most) * 1000);
 });

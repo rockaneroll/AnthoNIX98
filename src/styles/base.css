@@ -19,6 +19,30 @@ select {
   color: inherit;
 }
 
+/*
+ * What the page says without its script. While the script is on its way nothing flashes by; when it does not come, the
+ * text shows after three seconds.
+ */
+.page-text {
+  position: fixed;
+  inset: 0;
+  padding: var(--space-3) max(var(--space-3), calc(50% - 320px));
+  overflow: auto;
+  background: var(--color-field);
+}
+
+@media (scripting: enabled) {
+  .page-text {
+    animation: come-late 0s 3s backwards;
+  }
+}
+
+@keyframes come-late {
+  from {
+    visibility: hidden;
+  }
+}
+
 /* Shown in place of the desktop when it cannot start. */
 .broken {
   margin: var(--space-3);

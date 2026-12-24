@@ -12,11 +12,15 @@ import { startUp } from './start-up.ts';
 export async function run(root: HTMLElement): Promise<void> {
   applyTheme(site.theme);
   checkTape();
+  // The text of the page stays behind the start-up screen, for a search engine that never gets past it.
+  const text = document.querySelector('.page-text');
+  text?.toggleAttribute('inert', true);
   // A link ending in ?wake goes straight to the desktop.
   const direct = new URLSearchParams(location.search).has('wake');
   for (let first = true; ; first = false) {
     const greet = site.startUp && !(first && direct);
     if (greet) await startUp(site, story);
+    text?.remove();
     if (site.chime && (greet || !first)) playChime();
 
     const life = new AbortController();

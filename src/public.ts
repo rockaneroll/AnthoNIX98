@@ -17,7 +17,7 @@ export { el } from './ui/element.ts';
 export { createGauge } from './ui/gauge.ts';
 
 export type { AnswerSource, AssistantConfig, Fact, Reply, Turn } from './ai/index.ts';
-export type { SiteConfig, StoryConfig } from './config.ts';
+export type { Link, SiteConfig, StoryConfig } from './config.ts';
 export type { Icon, IconName } from './icons/pixel.ts';
 export type {
   MusicConfig,
