@@ -1,47 +1,35 @@
 # AnthoNIX98
 
-A Windows 98 desktop for the web: grey windows over a teal desktop, a taskbar
-and a Start menu, and an assistant that answers questions about you from facts
-that you write. Use it as your own website or portfolio. TypeScript and plain
-CSS, with no runtime dependencies. Made to be forked, and to be read and changed
-by AI agents.
+A website template that looks and works like a Windows 98 desktop, with a terminal, a music player and your personal AI assistant that answers from facts you write.
+
+TypeScript and plain CSS, with no runtime dependencies. Ready to fork, and ready for
+AI agents.
 
 [![check](https://github.com/rockaneroll/AnthoNIX98/actions/workflows/check.yml/badge.svg)](https://github.com/rockaneroll/AnthoNIX98/actions/workflows/check.yml)
 
 **[Open the live desktop](https://rockaneroll.github.io/AnthoNIX98/)**
 
-![AnthoNIX98, a Windows 98 desktop for the web, with its name in a README.TXT window over the music player, beside the assistant](public/social-preview.png)
+![The AnthoNIX98 desktop, with its name in a README.TXT window over the music player, beside the assistant](public/social-preview.png)
 
 ## What is in it
 
-- **Windows** that move, size, minimise and maximise, with a mouse or a finger.
-- **A desktop of its time.** Icons that snap to a grid, a selection box, a
-  right-click menu, a taskbar and a Start menu.
-- **A start-up screen** with a BIOS text, a chime and a wake word (any word
-  works, and so does none), and a shut-down where the picture collapses to a
-  line.
-- **AskAnthony**, an assistant that answers from the facts you write and names
-  the one it used. When it does not know, it says so rather than guess. It needs
-  no server and no model.
-- **Music**, a CD player laid out as in 1998, with a green readout. Its window
-  is called Night Tape here. It comes with one song, made for it in code, and
-  plays the MP3 files that you add.
-- **A terminal** with `DIR`, `TREE`, `CD`, `TYPE`, `START`, `ASK` and more, a
-  history, and Tab to finish a word.
-- **A calculator** for the four operations with decimals, worked from left to
-  right as in 1998, by mouse, finger or keyboard.
-- **An archive** that a weekly job on GitHub fills with the public repositories
-  you name, and what connects them, found by counting words. It says when the
-  job last ran, and the assistant can tell visitors about each repository.
-- **A story**, a little fiction about the desktop, which you can change or leave
-  out.
-- **Your content as data.** Your name, your facts, your songs and your colours
-  are in one file. It comes with an invented Anthony, and says so.
-- **Ready for AI agents.** `AGENTS.md` for the code, and `llms.txt` for the
-  facts.
-- **For every reader.** The keyboard reaches every window, icon and menu, a
-  screen reader is told what each one is, and it all works with less motion and
-  with the reader's own colours.
+- **Windows** that drag, resize, minimise and maximise, with a mouse or a finger.
+- **A whole desktop**: icons, a right-click menu, a taskbar, a Start menu, and a
+  start-up screen with a chime.
+- **AskAnthony**, your personal AI assistant. It answers from the facts you write,
+  names the one it used, and says so when it does not know. It needs no server and
+  no language model.
+- **A music player** laid out like the CD player of 1998, for your own MP3 files.
+  One song, made in code, comes with it.
+- **A terminal** with `DIR`, `CD`, `TYPE`, `ASK` and more, and **a calculator**.
+- **An archive** of the public GitHub repositories you name, updated by a weekly
+  job.
+- **Your content in one file**: your name, facts, songs and colours. The Anthony in
+  it is invented, and so is the story.
+- **For AI agents**: `AGENTS.md` for the code, and `llms.txt` for the facts.
+- **For every reader**: the keyboard reaches every window, icon and menu, screen
+  readers are told what each one is, and less motion and high contrast are
+  respected.
 
 | The start-up screen                                                              | AskAnthony                                                                                                                                                                                                                                                            |
 | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -58,17 +46,17 @@ every answer comes from your facts, as it does here.
 
 ## How it compares
 
-| Project                                                          | What it is                                                     | Licence            | Take it when                                                 |
+| Project                                                          | What it is                                                     | Licence            | Use it when                                                  |
 | ---------------------------------------------------------------- | -------------------------------------------------------------- | ------------------ | ------------------------------------------------------------ |
 | **AnthoNIX98**                                                   | A desktop to make your own from one file, with an assistant    | MIT                | You want a whole website of your own, with checks and guides |
 | [98](https://github.com/1j01/98)                                 | A remake of the whole system, with Paint, Solitaire and more   | "Not yet licensed" | You want to visit Windows 98                                 |
 | [98.css](https://github.com/jdan/98.css)                         | A style sheet for buttons, windows and fields, with no scripts | MIT                | You want the look on a page of your own                      |
 | [WIN98-template](https://github.com/pollygon-dev/WIN98-template) | A desktop in one HTML, one CSS and one JavaScript file         | Unlicense          | You want few files to edit by hand                           |
 
-What is said of the others is from their pages in December 2026. Before this one
-is published, it passes more than 270 unit tests and 750 browser tests, in the
-engines of Chrome, Safari and Firefox. It starts with less than 30 KB of code
-and styles, compressed.
+The other rows are from those projects' own pages in December 2026. Before each
+release of the site, AnthoNIX98 passes more than 270 unit tests and 750 browser
+tests, in the engines of Chrome, Safari and Firefox. It starts with less than
+30 KB of code and styles, compressed.
 
 To build one from nothing, or to see how the look is made, read
 [How to make a Windows 98 style website](docs/windows-98-website.md).
@@ -117,7 +105,7 @@ that you have pushed is public already.
 | Select icons     | Click one; Ctrl, ⌘ or Shift and click for more; drag a box | Arrow keys; Ctrl or ⌘ and A for all              |                                          |
 | Open             | Double-click an icon                                       | Enter                                            | Tap an icon                              |
 | Move a window    | Drag the title bar                                         |                                                  | Drag the title bar                       |
-| Size a window    | Drag the bottom right corner                               |                                                  | Drag the corner                          |
+| Resize a window  | Drag the bottom right corner                               |                                                  | Drag the corner                          |
 | Fill the desktop | Double-click the title bar, or press Maximise              | Tab to Maximise, then Enter                      | Tap the title bar twice, or tap Maximise |
 | Ask a question   | Type it in AskAnthony, or click one it offers              | Type it, then Enter                              | Type it, or tap one it offers            |
 | Close            | The button with the cross                                  | Tab to Close, then Enter                         | The button with the cross                |

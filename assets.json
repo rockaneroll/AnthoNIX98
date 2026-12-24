@@ -269,6 +269,18 @@
       "sha256": "63d510c94ce30f3698149aa139fdb673cf7d56990c690dd22c0237049b68c961",
       "origin": "Screenshot of this project, by scripts/pictures.ts",
       "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "public/social-preview.png",
+      "sha256": "3546327706f035a2e079387be2b347cf0f3b2b48a16b42d546bd4378c1c7f883",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/screenshots/startup.png",
+      "sha256": "07cbafbb05fe609ed143ae8c5ff441f1f3160dcb75bf96b193c936e617e02a91",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
     }
   ]
 }
