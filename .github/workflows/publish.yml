@@ -80,6 +80,11 @@ jobs:
           npm run scan:dist
         env:
           SITE_URL: ${{ steps.address.outputs.base_url }}
+      # Tells Google who owns this address, and has to stay for as long as they want to. Only for this repository, matched
+      # by its id: a copy that published it would let this owner claim the copy's address. A copy puts the file that
+      # Google gives it in public/.
+      - if: github.repository_id == '1498489729'
+        run: "printf 'google-site-verification: google7aaca07cf79bdce3.html' > dist/google7aaca07cf79bdce3.html"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist

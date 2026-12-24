@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
 const FOLDER = '.github/workflows';
@@ -86,4 +86,19 @@ test('a publish brings back the archive that is online before anything else touc
   const places = order.map((step) => steps.indexOf(step));
   expect(places).not.toContain(-1);
   expect(places).toEqual([...places].sort((a, b) => a - b));
+});
+
+test('the file that proves to Google who owns the site is published here, and never by a copy', () => {
+  const steps = workflows.find(({ name }) => name === 'publish.yml')?.text ?? '';
+  // The file says its own name, so both have to agree.
+  const step =
+    /^ {6}- if: github\.repository_id == '\d+'\n {8}run: "printf 'google-site-verification: (google[0-9a-f]+\.html)' > dist\/\1"$/m.exec(
+      steps,
+    );
+  expect(step).not.toBeNull();
+  // After the build, which empties the folder, and before the folder is packed.
+  expect(step?.index).toBeGreaterThan(steps.indexOf('npm run build'));
+  expect(step?.index).toBeLessThan(steps.indexOf('upload-pages-artifact@'));
+  // In public/ it would travel with every copy.
+  expect(existsSync(`public/${step?.[1]}`)).toBe(false);
 });
