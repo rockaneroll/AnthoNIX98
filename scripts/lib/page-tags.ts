@@ -1,4 +1,5 @@
 import type { HtmlTagDescriptor } from 'vite';
+import { escaped } from './page-text.ts';
 
 interface Site {
   readonly name: string;
@@ -20,7 +21,7 @@ export function pageTags(site: Site, address?: string): HtmlTagDescriptor[] {
   });
   const url = address ? `${address.replace(/\/+$/, '')}/` : undefined;
   return [
-    { tag: 'title', children: site.title, injectTo: 'head' },
+    { tag: 'title', children: escaped(site.title), injectTo: 'head' },
     meta('name', 'description', site.description),
     meta('property', 'og:type', 'website'),
     meta('property', 'og:site_name', site.name),

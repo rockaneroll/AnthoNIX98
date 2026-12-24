@@ -6,6 +6,11 @@ export const site: SiteConfig = {
   name: 'Test Desk',
   title: 'Test Desk: a desktop for the tests',
   description: 'A desktop that only the tests see.',
+  about: ['Made of <b>tests</b> & nothing else.', 'It has a second paragraph.'],
+  links: [
+    { label: 'The tide tables', url: 'https://tides.example/?a=1&b="2"' },
+    { label: 'The facts as text', url: './llms.txt' },
+  ],
   icon: {
     pixels: `
       kkkkkkkkkkkkkkkk

@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config';
 import { llmsText, oldProxy } from './scripts/lib/llms.ts';
 import { isClosed, withoutNotes } from './scripts/lib/notes.ts';
 import { pageTags } from './scripts/lib/page-tags.ts';
+import { pageText } from './scripts/lib/page-text.ts';
 
 /**
  * The browser tests build a site with the configuration in tests/support/config, so they hold whatever a copy changes.
@@ -28,7 +29,7 @@ const useExample = (): Plugin => ({
 
 const describePage = (): Plugin => ({
   name: 'describe-page',
-  transformIndexHtml: () => pageTags(site, process.env.SITE_URL),
+  transformIndexHtml: () => [...pageTags(site, process.env.SITE_URL), pageText(site)],
 });
 
 /** llms.txt, so that an AI agent can read the facts without a server to ask, in a build and on the dev server. */

@@ -12,6 +12,18 @@ export const mount: WindowModule['mount'] = (body, { open }) => {
       { class: 'prose' },
       el('h1', {}, site.name),
       el('p', {}, site.description),
+      ...(site.links?.length
+        ? [
+            el(
+              'ul',
+              { class: 'links' },
+              ...site.links.map(({ label, url }) =>
+                el('li', {}, el('a', { href: url, target: '_blank', rel: 'noopener' }, label)),
+              ),
+            ),
+          ]
+        : []),
+      ...(site.about ?? []).map((paragraph) => el('p', {}, paragraph)),
       el(
         'p',
         { class: 'for-mouse' },

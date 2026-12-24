@@ -56,6 +56,23 @@ keeps the key. This repository has no such server:
 [docs/assistant.md](docs/assistant.md) shows how to connect yours. Without one,
 every answer comes from your facts, as it does here.
 
+## How it compares
+
+| Project                                                          | What it is                                                     | Licence            | Take it when                                                 |
+| ---------------------------------------------------------------- | -------------------------------------------------------------- | ------------------ | ------------------------------------------------------------ |
+| **AnthoNIX98**                                                   | A desktop to make your own from one file, with an assistant    | MIT                | You want a whole website of your own, with checks and guides |
+| [98](https://github.com/1j01/98)                                 | A remake of the whole system, with Paint, Solitaire and more   | "Not yet licensed" | You want to visit Windows 98                                 |
+| [98.css](https://github.com/jdan/98.css)                         | A style sheet for buttons, windows and fields, with no scripts | MIT                | You want the look on a page of your own                      |
+| [WIN98-template](https://github.com/pollygon-dev/WIN98-template) | A desktop in one HTML, one CSS and one JavaScript file         | Unlicense          | You want few files to edit by hand                           |
+
+What is said of the others is from their pages in December 2026. Before this one
+is published, it passes more than 270 unit tests and 750 browser tests, in the
+engines of Chrome, Safari and Firefox. It starts with less than 30 KB of code
+and styles, compressed.
+
+To build one from nothing, or to see how the look is made, read
+[How to make a Windows 98 style website](docs/windows-98-website.md).
+
 ## Make it yours
 
 Do it by hand, or open your copy in your AI agent and say "make this desktop
@@ -63,11 +80,11 @@ mine". The steps for it are in [AGENTS.md](AGENTS.md).
 
 1. Press **Use this template**, or fork this repository. Make the copy public: a
    free account can publish only a public one.
-2. In [`site.config.ts`](site.config.ts), change the name and the facts the
-   assistant may use. You can do it on GitHub, and the name alone is enough to
-   start. The colours, the wallpaper and the songs are there too, and the
-   start-up text and the story are in [`story.config.ts`](story.config.ts): see
-   [docs/settings.md](docs/settings.md).
+2. In [`site.config.ts`](site.config.ts), change the name, the text and the
+   links about the site, and the facts the assistant may use. You can do it on
+   GitHub, and the name alone is enough to start. The colours, the wallpaper and
+   the songs are there too, and the start-up text and the story are in
+   [`story.config.ts`](story.config.ts): see [docs/settings.md](docs/settings.md).
 3. For your own music, put MP3 files that you made, or that you may publish, in
    `public/music/`, name them in `site.config.ts`, and list each with
    `npm run asset`: see [docs/music.md](docs/music.md). List a photo the same
@@ -112,8 +129,9 @@ set `startUp` to `false` in `site.config.ts`.
 
 - **To work on the code**, read [AGENTS.md](AGENTS.md): the commands, where
   everything is, the rules, and how to make a copy somebody's own.
-- **To read the site**, fetch `llms.txt` from its root: the facts the assistant
-  answers from, as they were written. `archive.json` holds what the weekly job
+- **To read the site**, fetch the page itself: what the site is about and the
+  facts the assistant answers from are in its HTML, with no script to run.
+  `llms.txt` has the facts as plain text, and `archive.json` what the weekly job
   found.
 
 ## Run it

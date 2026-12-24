@@ -4,12 +4,22 @@ import type { MusicConfig } from './music/index.ts';
 import type { Theme } from './shell/theme.ts';
 import type { Wallpaper } from './shell/wallpaper.ts';
 
+export interface Link {
+  readonly label: string;
+  /** A full address, or one inside the site. */
+  readonly url: string;
+}
+
 export interface SiteConfig {
   /** On the start-up screen and in the Start menu. */
   readonly name: string;
   /** In the browser tab, search results and shared links. */
   readonly title: string;
   readonly description: string;
+  /** More about the site, in paragraphs. It is in the About window, and in the page for whoever runs no scripts. */
+  readonly about?: readonly string[];
+  /** Links under it, such as to your code or your other pages. */
+  readonly links?: readonly Link[];
   /** On the Start button. */
   readonly icon: Icon;
   /** Colours to change. Those left out stay as they are. */
