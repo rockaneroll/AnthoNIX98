@@ -100,11 +100,11 @@ export const site: SiteConfig = {
   name,
   title: `${name}: a Windows 98 desktop and website template`,
   description:
-    'A Windows 98 desktop in your browser, with draggable windows, a terminal and an AI persona assistant.',
+    'A website template that looks and works like a Windows 98 desktop, with a terminal, a music player and your personal AI assistant that answers from facts you write.',
   /** The About window and the text of the page. Write your own, or leave both out. */
   about: [
-    `${name} is an open-source template for a personal website or portfolio that looks and works like Windows 98: windows to move and size with a mouse or a finger, icons, a taskbar and a Start menu.`,
-    'It comes with a terminal, a calculator, a music player, an archive of GitHub repositories, and an assistant that answers from facts in a file, with no server and no model.',
+    `${name} is open source, for a personal website or a portfolio. Its windows drag and resize with a mouse or a finger, and it has icons, a taskbar, a Start menu, a calculator and an archive of GitHub repositories.`,
+    'The assistant runs in the page. It finds the facts that fit a question, with no server and no language model, and says so when it does not know. It can also ask a model, through a server of your own.',
     'To make your own, press Use this template on GitHub, change the name and the facts in one file, and publish it with GitHub Pages. It is TypeScript and plain CSS with no runtime dependencies, under the MIT licence.',
   ],
   links: [

@@ -41,7 +41,7 @@ A raised button or window has a light line on its top and left and a dark one on
 }
 ```
 
-A button is `.raised`, and while it is pressed its lines are turned round. A text field is `.sunken`. There are no rounded corners and no soft shadows anywhere.
+A button is `.raised`, and while it is pressed its lines are reversed. A text field is `.sunken`. There are no rounded corners and no soft shadows anywhere.
 
 ### 2. Few colours, and flat
 
@@ -55,7 +55,7 @@ A button is `.raised`, and while it is pressed its lines are turned round. A tex
 
 This desktop uses `#d4d0c8` for its windows, a warmer grey. All of its colours are in [`tokens.css`](../src/styles/tokens.css).
 
-### 3. Small letters, and pixels that stay square
+### 3. Small text, and pixels that stay square
 
 Text is about 11 to 13 pixels, in Tahoma with Geneva or Verdana behind it. Give a phone 16 pixels, or it zooms in when somebody types.
 
@@ -88,7 +88,7 @@ The frame is `position: absolute`, and the bar needs `touch-action: none`, or th
 - **The keyboard.** Use real buttons and links. Then Tab, Enter and a screen reader work without more code.
 - **A phone.** A title bar of 22 pixels is too low for a finger; make it 44 or more there.
 - **Less motion and high contrast.** Respect `prefers-reduced-motion`. In `forced-colors` the four lines are gone, so give buttons a border there.
-- **Readers without scripts.** A desktop built by a script is an empty page to many programs that read the web for an AI. In [a count by Vercel](https://vercel.com/blog/the-rise-of-the-ai-crawler) from December 2024, the ones of OpenAI, Anthropic, Meta and Perplexity ran no JavaScript, while those of Google and Apple did. Put your name, what you do and your links in the HTML itself. This desktop does it for you, from `site.config.ts`.
+- **Readers without scripts.** A desktop built by a script is an empty page to many programs that read the web for an AI. In [a count by Vercel](https://vercel.com/blog/the-rise-of-the-ai-crawler) from December 2024, the crawlers of OpenAI, Anthropic, Meta and Perplexity ran no JavaScript, while those of Google and Apple did. Put your name, what you do and your links in the HTML itself. This desktop does it for you, from `site.config.ts`.
 
 ## What to leave out
 
