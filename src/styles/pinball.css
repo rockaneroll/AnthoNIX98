@@ -1,0 +1,205 @@
+/* The table takes all the height there is, and the score stands beside it. */
+.pinball {
+  height: 100%;
+  container-type: size;
+}
+
+/* Two thumbs play here, up to the edge of the window: they neither scroll, zoom nor mark words. */
+.frame__body:has(> .pinball) {
+  touch-action: none;
+  user-select: none;
+}
+
+.pinball__room {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: center;
+  height: 100%;
+}
+
+.pinball__table {
+  position: relative;
+  flex: none;
+  /* As large as fits beside the panel: a table is 3 wide and 5 high. */
+  width: min(100cqh * 3 / 5, 100cqw - 150px);
+  aspect-ratio: 3 / 5;
+  background: var(--pinball-deep);
+}
+
+.pinball__table:focus-visible {
+  outline: 1px dotted var(--color-text);
+  outline-offset: 1px;
+}
+
+.pinball__table canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pinball__note {
+  position: absolute;
+  inset: 60% 12% auto;
+  margin: 0;
+  padding: var(--space-2);
+  background: var(--color-face);
+  box-shadow: var(--bevel-out);
+  text-align: center;
+}
+
+.pinball__note[hidden] {
+  display: none;
+}
+
+.pinball__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 320px;
+  overflow: auto;
+}
+
+.pinball__figures {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2);
+  background: var(--color-display);
+  box-shadow: var(--bevel-in);
+  color: var(--color-display-soft);
+}
+
+.pinball__figures div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.pinball__figures dd {
+  margin: 0;
+  color: var(--color-display-lit);
+  font-variant-numeric: tabular-nums;
+}
+
+.pinball__figures .pinball__score {
+  font: var(--text-title) / 1.2 var(--font-readout);
+}
+
+.pinball__call {
+  min-height: 7.5em;
+  padding: var(--space-2);
+  background: var(--color-field);
+  box-shadow: var(--bevel-in);
+}
+
+.pinball__call p {
+  margin: 0;
+}
+
+.pinball__left {
+  color: var(--color-text-soft);
+}
+
+.pinball__keys {
+  margin: 0;
+  color: var(--color-text-soft);
+  font-size: var(--text-small);
+}
+
+/* On a phone the words are small and close together, and nobody has to scroll while a ball is on the table. */
+@container (height < 330px) or ((width < 420px) and (height > 420px)) {
+  .pinball__figures {
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .pinball__figures .pinball__score {
+    font: inherit;
+  }
+
+  .pinball__call {
+    flex: 1;
+    min-height: 0;
+    padding: var(--space-1) var(--space-2);
+    overflow: auto;
+    font-size: var(--text-small);
+    line-height: 1.25;
+  }
+
+  .pinball__call p {
+    display: inline;
+  }
+
+  .pinball__left::before {
+    content: ' ';
+  }
+}
+
+/* Held upright: the score is a strip over the table. */
+@container (width < 420px) and (height > 420px) {
+  .pinball__room {
+    flex-direction: column-reverse;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .pinball__table {
+    width: min(100cqw, (100cqh - 116px) * 3 / 5);
+  }
+
+  .pinball__panel {
+    display: grid;
+    flex: none;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    width: 100%;
+    max-width: none;
+    height: 108px;
+    overflow: hidden;
+  }
+
+  .pinball__figures {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+
+  .pinball__figures div {
+    display: block;
+    font-size: var(--text-small);
+    line-height: 1.25;
+  }
+
+  .pinball__buttons {
+    flex-wrap: nowrap;
+  }
+
+  .pinball__buttons .button {
+    min-width: 0;
+    padding-inline: var(--space-2);
+  }
+}
+
+/* The smallest phone has room for what to do, but not for who asks. */
+@container (width < 340px) and (height > 420px) {
+  .pinball__asks {
+    display: none;
+  }
+}
+
+/* Held sideways: the figures in two rows. */
+@container (height < 330px) {
+  .pinball__figures {
+    grid-template-columns: 1fr 1fr;
+    gap: 0 var(--space-3);
+  }
+}
+
+@media (forced-colors: active) {
+  .pinball__table,
+  .pinball__figures,
+  .pinball__call,
+  .pinball__note {
+    border: 1px solid CanvasText;
+  }
+}

@@ -35,6 +35,25 @@
   --color-display-soft: #00c000;
   --color-display-dim: #003a00;
 
+  /* The pinball table: a harbour at night, seen from above, in the few plain colours of a game of 1998. */
+  --pinball-deep: #030a24;
+  --pinball-water: #0b2f6b;
+  --pinball-wave: #2a5fae;
+  --pinball-floor: #10141f;
+  --pinball-quay: #8b93a3;
+  --pinball-quay-light: #eef3fa;
+  --pinball-quay-dark: #39414f;
+  --pinball-stone: #232a38;
+  --pinball-red: #e8281e;
+  --pinball-red-dark: #6e0e0a;
+  --pinball-white: #ffffff;
+  --pinball-lamp: #ffe45c;
+  --pinball-lamp-off: #4d4113;
+  --pinball-green: #39ff6a;
+  --pinball-green-off: #0e4522;
+  --pinball-shadow: rgb(0 0 0 / 45%);
+  --pinball-beam: rgb(255 240 170 / 22%);
+
   --edge-lightest: #ffffff;
   --edge-light: #dfdfdf;
   --edge-mid: #808080;

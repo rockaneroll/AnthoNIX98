@@ -30,6 +30,10 @@ by AI agents.
   history, and Tab to finish a word.
 - **A calculator** for the four operations with decimals, worked from left to
   right as in 1998, by mouse, finger or keyboard.
+- **Harbour Pinball**, a table of its own with drawings and sounds made in code.
+  Four calls come in during the night, and you answer them with the ball: with
+  the keyboard, or with two thumbs on a phone. The best score stays in the
+  visitor's browser.
 - **An archive** that a weekly job on GitHub fills with the public repositories
   you name, and what connects them, found by counting words. It says when the
   job last ran, and the assistant can tell visitors about each repository.
@@ -43,13 +47,15 @@ by AI agents.
   screen reader is told what each one is, and it all works with less motion and
   with the reader's own colours.
 
-| The start-up screen                                                              | AskAnthony                                                                                                                                                                                                                                                            |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ![The start-up text and the wake word](docs/screenshots/startup.png)             | ![AskAnthony answering a question about a project](docs/screenshots/ask.png)                                                                                                                                                                                          |
-| **Music**                                                                        | **The terminal**                                                                                                                                                                                                                                                      |
-| ![The music player with the song that it comes with](docs/screenshots/music.png) | ![The terminal drawing the drive as a tree](docs/screenshots/terminal.png)                                                                                                                                                                                            |
-| **The calculator**                                                               | **On a phone**                                                                                                                                                                                                                                                        |
-| ![The calculator after a multiplication](docs/screenshots/calculator.png)        | <img src="docs/screenshots/phone.png" alt="The music player on a phone" width="140"> <img src="docs/screenshots/phone-ask.png" alt="AskAnthony on a phone" width="140"> <img src="docs/screenshots/phone-calculator.png" alt="The calculator on a phone" width="140"> |
+| The start-up screen                                                                                                                                                     | AskAnthony                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![The start-up text and the wake word](docs/screenshots/startup.png)                                                                                                    | ![AskAnthony answering a question about a project](docs/screenshots/ask.png)                                                                                                                |
+| **Music**                                                                                                                                                               | **The terminal**                                                                                                                                                                            |
+| ![The music player with the song that it comes with](docs/screenshots/music.png)                                                                                        | ![The terminal drawing the drive as a tree](docs/screenshots/terminal.png)                                                                                                                  |
+| **The calculator**                                                                                                                                                      | **Harbour Pinball**                                                                                                                                                                         |
+| ![The calculator after a multiplication](docs/screenshots/calculator.png)                                                                                               | ![A ball on the pinball table, with the score beside it](docs/screenshots/pinball.png)                                                                                                      |
+| **On a phone**                                                                                                                                                          |                                                                                                                                                                                             |
+| <img src="docs/screenshots/phone.png" alt="The music player on a phone" width="140"> <img src="docs/screenshots/phone-ask.png" alt="AskAnthony on a phone" width="140"> | <img src="docs/screenshots/phone-calculator.png" alt="The calculator on a phone" width="140"> <img src="docs/screenshots/phone-pinball.png" alt="The pinball table on a phone" width="140"> |
 
 AskAnthony can also ask a language model, through a server of your own that
 keeps the key. This repository has no such server:

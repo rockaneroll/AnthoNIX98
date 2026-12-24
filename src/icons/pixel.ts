@@ -64,6 +64,23 @@ kkkkkkkkkkkkkkkk
 ..kssssssssssk..
 ..kkkkkkkkkkkk..
 ................`,
+  pinball: `
+................
+...kkkkkkkkkk...
+..kddddddddddk..
+.kddkkddddkkddk.
+.kdkrrkddkrrkdk.
+.kdkrrkddkrrkdk.
+.kddkkddddkkddk.
+.kdddddkkdddddk.
+.kddddkwgkddddk.
+.kddddkgskddddk.
+.kdddddkkdddddk.
+.kkkddddddddkkk.
+.kwwkkddddkkwwk.
+.kdkwwkddkwwkdk.
+.kdddkkddkkdddk.
+.kkkkkkkkkkkkkk.`,
   clock: `
 ................
 .....kkkkkk.....

@@ -269,6 +269,66 @@
       "sha256": "63d510c94ce30f3698149aa139fdb673cf7d56990c690dd22c0237049b68c961",
       "origin": "Screenshot of this project, by scripts/pictures.ts",
       "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "public/social-preview.png",
+      "sha256": "50f3175029c5809c6f5ec3619ff872fcb50a4404c36f46ae8aa1fce766ab2679",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/screenshots/ask.png",
+      "sha256": "4eca0e83fce979308eca9686cd1121dfac61907ec53cb73ced8a10058fd0e564",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/screenshots/music.png",
+      "sha256": "87efe7eb58566a6d98d5adc311fddd9d1c37274c4b737c65a4e2fcfe5cb1cce5",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/screenshots/terminal.png",
+      "sha256": "91227cfb0d1dfc111340cde6862c4e20d5be861c93bb7c782fc259506cef9e9f",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/screenshots/calculator.png",
+      "sha256": "d26e06f51b43cfd09b7b129dce1f1c6d6a3840a022b4d6825985372d03ea6906",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/screenshots/pinball.png",
+      "sha256": "ef6ab7c9dabd8865761422cef2450f97960e9575f42ef7e9ce9ac87e309cc1e8",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/screenshots/phone.png",
+      "sha256": "3c87a1e8ce921cb503ea0af00e3bc5e99e234ba57d88beac65702e91c897e820",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/screenshots/phone-ask.png",
+      "sha256": "c6c7f75d6970058979594ce0caaa14cbda433cc9715f1f736813b9c6052a7ce2",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/screenshots/phone-calculator.png",
+      "sha256": "b2891f3d115b08b4dba6ecce414bd19822f5dce0d1a1bf03b248a50937342dee",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
+    },
+    {
+      "path": "docs/screenshots/phone-pinball.png",
+      "sha256": "06532213902875b9dcc923b06c53eda4248e84b5a3ef2b1ce51c296dd78e9958",
+      "origin": "Screenshot of this project, by scripts/pictures.ts",
+      "license": "MIT, apart from the name and any artwork of your own in it"
     }
   ]
 }

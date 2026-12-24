@@ -48,6 +48,7 @@ Your own code goes into `windows/`, a folder that you make, and leans on one fil
      builtIn.music,
      builtIn.story,
      builtIn.calculator,
+     builtIn.pinball,
    ];
    ```
 
@@ -55,17 +56,17 @@ Your own code goes into `windows/`, a folder that you make, and leans on one fil
 
 ## The interface
 
-| In `defineWindow`             | What it is                                                                                                                                                                        |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                          | Its own short name: a lower-case letter, then more of them, digits and dashes                                                                                                     |
-| `title`, `size`               | The title bar, and the size it opens at                                                                                                                                           |
-| `icon`                        | One of these names: `book`, `calculator`, `cassette`, `clock`, `computer`, `drawers`, `floppy`, `power`, `sliders`, `speech`, `terminal`. Or `{ pixels }`, 16 lines of 16 letters |
-| `openAtStart`                 | Open it with the desktop                                                                                                                                                          |
-| `opensFilled(area)`           | Given the size of the desktop, whether it opens maximised, as the music window does on a phone held sideways                                                                      |
-| `mount(body, context)`        | Fills the window each time it is opened                                                                                                                                           |
-| `context.signal`              | Aborted when the window closes. Give it to every listener on the page, timer and request                                                                                          |
-| `context.open(id)`, `close()` | Opens another window, or closes this one                                                                                                                                          |
-| `load` in place of `mount`    | For a large window: `load: () => import('./windows/big.ts')`, where that file exports `mount`. Its code is fetched when the window is first opened                                |
+| In `defineWindow`             | What it is                                                                                                                                                                                   |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                          | Its own short name: a lower-case letter, then more of them, digits and dashes                                                                                                                |
+| `title`, `size`               | The title bar, and the size it opens at                                                                                                                                                      |
+| `icon`                        | One of these names: `book`, `calculator`, `cassette`, `clock`, `computer`, `drawers`, `floppy`, `pinball`, `power`, `sliders`, `speech`, `terminal`. Or `{ pixels }`, 16 lines of 16 letters |
+| `openAtStart`                 | Open it with the desktop                                                                                                                                                                     |
+| `opensFilled(area)`           | Given the size of the desktop, whether it opens maximised, as the music window does on a phone held sideways                                                                                 |
+| `mount(body, context)`        | Fills the window each time it is opened                                                                                                                                                      |
+| `context.signal`              | Aborted when the window closes. Give it to every listener on the page, timer and request                                                                                                     |
+| `context.open(id)`, `close()` | Opens another window, or closes this one                                                                                                                                                     |
+| `load` in place of `mount`    | For a large window: `load: () => import('./windows/big.ts')`, where that file exports `mount`. Its code is fetched when the window is first opened                                           |
 
 `src/public.ts` also gives you `el(tag, attributes, ...children)`, which builds an element and never reads markup; `copyButton(label, text)`, where `text` is a function that gives back what to copy; and `createGauge(label)`, a progress bar that gives back `{ element, set }`, where `set(40)` fills 40 percent.
 

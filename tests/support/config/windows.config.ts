@@ -10,5 +10,6 @@ export const windows: readonly WindowDefinition[] = [
   builtIn.music,
   builtIn.story,
   builtIn.calculator,
+  builtIn.pinball,
   countdown,
 ];

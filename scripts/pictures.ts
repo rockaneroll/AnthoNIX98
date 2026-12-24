@@ -88,7 +88,7 @@ try {
     const note = document.createElement('section');
     note.className = 'frame';
     note.toggleAttribute('data-active', true);
-    Object.assign(note.style, { left: '110px', top: '250px', width: '570px', zIndex: '99' });
+    Object.assign(note.style, { left: '110px', top: '268px', width: '570px', zIndex: '99' });
     const bar = document.createElement('header');
     bar.className = 'frame__bar';
     const title = document.createElement('h2');
@@ -134,6 +134,20 @@ try {
           await page.getByRole('button', { name: key, exact: true }).click();
       },
     },
+    pinball: {
+      file: 'pinball',
+      act: async (page) => {
+        const table = page.locator('.pinball__table');
+        await table.press('Enter');
+        await table.press('Space', { delay: 900 });
+        // Until the ball has rolled through the lanes and is among the buoys.
+        await page.waitForFunction(() =>
+          /[1-9]/.test(document.querySelector('.pinball__score')?.textContent ?? ''),
+        );
+        await table.press('p');
+        await page.locator('.pinball__note').evaluate((note) => note.remove());
+      },
+    },
   };
   // The windows that a copy adds are what its README wants to show most.
   for (const { id, file } of ownShots(windows, Object.values(builtIn))) shots[id] = { file };
@@ -143,7 +157,12 @@ try {
     await act?.(page);
     await save(page, `docs/screenshots/${file}.png`);
   }
-  const phones = { music: 'phone', assistant: 'phone-ask', calculator: 'phone-calculator' };
+  const phones = {
+    music: 'phone',
+    assistant: 'phone-ask',
+    calculator: 'phone-calculator',
+    pinball: 'phone-pinball',
+  };
   for (const [id, file] of all ? Object.entries(phones) : []) {
     if (!windows.some((window) => window.id === id)) continue;
     const page = await desktop(390, 844, 2, true);

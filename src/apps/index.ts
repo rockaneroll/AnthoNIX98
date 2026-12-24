@@ -53,6 +53,16 @@ export const builtIn = {
     opensFilled: ({ width, height }) => touch && width >= 560 && height < 400,
     load: () => import('./calculator/index.ts'),
   }),
+  pinball: defineWindow({
+    id: 'pinball',
+    title: 'Harbour Pinball',
+    icon: 'pinball',
+    // A table of 300 by 500, and the score beside it.
+    size: { width: 478, height: 546 },
+    // On a phone it takes the whole screen, so that the table is as large as it can be.
+    opensFilled: ({ width, height }) => touch && (width < 640 || height < 460),
+    load: () => import('./pinball/index.ts'),
+  }),
   music: defineWindow({
     id: 'music',
     title: site.music.title,

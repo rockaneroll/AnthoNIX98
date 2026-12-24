@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { site } from '../support/config/site.config.ts';
 import { box, control, frame, openSampler, shortcut, task } from './helpers.ts';
 
 test.beforeEach(async ({ page }) => {
@@ -48,7 +47,8 @@ test('the Start menu works from the keyboard', async ({ page }) => {
   await expect(menu).toBeHidden();
   await expect(start).toBeFocused();
   await start.click();
-  await frame(page, 'about').getByText(site.description).click();
+  // The title bar is above the menu on a phone too, however many windows the menu lists.
+  await frame(page, 'about').locator('.frame__title').click();
   await expect(menu).toBeHidden();
 });
 

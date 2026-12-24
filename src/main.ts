@@ -8,6 +8,7 @@ import './styles/terminal.css';
 import './styles/session.css';
 import './styles/assistant.css';
 import './styles/calculator.css';
+import './styles/pinball.css';
 import './styles/music.css';
 import './styles/music-display.css';
 import './styles/music-fields.css';
